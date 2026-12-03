@@ -5,17 +5,18 @@ import { ISystemContract } from "@reactive/src/interfaces/ISystemContract.sol";
 import { AbstractReactive } from "@reactive/src/base/AbstractReactive.sol";
 
 /// @title GuardReactive — 钱包守护的「哨兵」（部署在 Reactive Lasna）
-/// @notice 只听一件事：Sepolia 上 PRAC 代币「从受保护地址转出」的 Transfer。
-///         转出数量 >= 阈值、收款方不是安全地址 → 请 Sepolia 上的 RescueGuardian 把剩余币搬到安全地址。
+/// @notice 监听受保护钱包的转出，并在用户开启后监听同一代币的授权。
 /// @dev    防误触发：订阅层就只听 topic1 = 受保护地址；转给安全地址（救援本身）一律忽略。
 ///         防重复：同一笔 (chainId, txHash, logIndex) 只处理一次。
 ///         防烧钱：最多处理 remaining 次，用完自动退订；可随时 pause。不满足条件用 return，不用 revert（revert 也收费）。
 contract GuardReactive is AbstractReactive {
     error NotOwner();
     error ZeroAddress();
+    error ApprovalRescueUnavailable();
 
     /// keccak256("Transfer(address,address,uint256)")
     uint256 public constant TRANSFER_TOPIC_0 = 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef;
+    uint256 public constant APPROVAL_TOPIC_0 = uint256(keccak256("Approval(address,address,uint256)"));
     uint64 public constant CALLBACK_GAS_LIMIT = 1_000_000;
 
     address public immutable OWNER;
@@ -30,6 +31,9 @@ contract GuardReactive is AbstractReactive {
     uint256 public remaining;
     bool public paused;
     bool public alertOnly;
+    bool public approvalRescueEnabled;
+    uint256 public approvalThreshold;
+    address public trustedSpender;
 
     mapping(bytes32 => bool) public seen;
     mapping(address => bool) public trustedRecipients;
@@ -42,6 +46,8 @@ contract GuardReactive is AbstractReactive {
     event RiskAlert(uint256 indexed originTxHash, address indexed recipient, uint256 logIndex, uint256 amount);
     event AlertModeUpdated(bool alertOnly);
     event TrustedRecipientUpdated(address indexed recipient, bool trusted);
+    event ApprovalRescueConfigured(bool enabled, uint256 threshold, address trustedSpender);
+    event ApprovalRescueRequested(uint256 indexed originTxHash, address indexed spender, uint256 logIndex, uint256 amount);
 
     modifier onlyOwner() {
         if (msg.sender != OWNER) revert NotOwner();
@@ -94,6 +100,25 @@ contract GuardReactive is AbstractReactive {
         paused = paused_;
     }
 
+    function setApprovalRescue(bool enabled_, uint256 threshold_, address trustedSpender_) external onlyOwner {
+        if (enabled_ && (remaining == 0 || guardian == address(0) || threshold_ == type(uint256).max)) {
+            revert ApprovalRescueUnavailable();
+        }
+        if (enabled_ != approvalRescueEnabled) {
+            approvalRescueEnabled = enabled_;
+            if (enabled_) {
+                SYSTEM.subscribe(
+                    ORIGIN_CHAIN_ID, TOKEN, APPROVAL_TOPIC_0, uint256(uint160(PROTECTED)), REACTIVE_IGNORE, REACTIVE_IGNORE
+                );
+            } else {
+                _unsubscribe(APPROVAL_TOPIC_0);
+            }
+        }
+        approvalThreshold = threshold_;
+        trustedSpender = trustedSpender_;
+        emit ApprovalRescueConfigured(enabled_, threshold_, trustedSpender_);
+    }
+
     /// @notice 充值 lREACT 并重设剩余次数
     function topUp(uint256 limit_) external payable onlyOwner {
         remaining = limit_;
@@ -101,13 +126,17 @@ contract GuardReactive is AbstractReactive {
 
     function react(LogRecord calldata log_) external onlySystem {
         if (paused || remaining == 0 || guardian == address(0)) return;
-        // Transfer 有 3 个 topic → LOG3 → opCode 3
-        if (log_.opCode != 3 || log_.topic0 != TRANSFER_TOPIC_0) return;
+        if (log_.opCode != 3 || log_.data.length != 32) return;
         if (log_.chainId != ORIGIN_CHAIN_ID || log_.contractAddress != TOKEN) return;
         if (address(uint160(log_.topic1)) != PROTECTED) return;
 
         address to = address(uint160(log_.topic2));
-        uint256 amount = log_.data.length >= 32 ? abi.decode(log_.data, (uint256)) : 0;
+        uint256 amount = abi.decode(log_.data, (uint256));
+        if (log_.topic0 == APPROVAL_TOPIC_0) {
+            _reactToApproval(log_, to, amount);
+            return;
+        }
+        if (log_.topic0 != TRANSFER_TOPIC_0) return;
 
         lastTxHash = log_.txHash;
         lastReactBlock = block.number;
@@ -116,18 +145,11 @@ contract GuardReactive is AbstractReactive {
         if (to == SAFE || trustedRecipients[to]) return; // 保险箱与常用收款地址跳过救援
         if (amount < threshold) return;
 
-        bytes32 key = keccak256(abi.encode(log_.chainId, log_.txHash, log_.logIndex));
-        if (seen[key]) return;
-        seen[key] = true;
+        if (!_markSeen(log_)) return;
 
         if (alertOnly) {
             emit RiskAlert(log_.txHash, to, log_.logIndex, amount);
             return;
-        }
-
-        remaining -= 1;
-        if (remaining == 0) {
-            SYSTEM.unsubscribe(ORIGIN_CHAIN_ID, TOKEN, TRANSFER_TOPIC_0, uint256(uint160(PROTECTED)), REACTIVE_IGNORE, REACTIVE_IGNORE);
         }
 
         emit RescueRequested(log_.txHash, log_.logIndex, amount);
@@ -135,6 +157,44 @@ contract GuardReactive is AbstractReactive {
         bytes memory payload = abi.encodeWithSignature(
             "rescue(address,uint256,uint256)", address(0), log_.txHash, log_.logIndex
         );
+        _requestRescue(payload);
+    }
+
+    function _reactToApproval(LogRecord calldata log_, address spender, uint256 amount) private {
+        if (!approvalRescueEnabled || spender == address(0) || spender == guardian || spender == trustedSpender) return;
+        if (amount <= approvalThreshold || !_markSeen(log_)) return;
+        if (alertOnly) {
+            emit RiskAlert(log_.txHash, spender, log_.logIndex, amount);
+            return;
+        }
+        emit ApprovalRescueRequested(log_.txHash, spender, log_.logIndex, amount);
+        bytes memory payload = abi.encodeWithSignature(
+            "rescueApproval(address,uint256,uint256,address,uint256)",
+            address(0), log_.txHash, log_.logIndex, spender, approvalThreshold
+        );
+        _requestRescue(payload);
+    }
+
+    function _markSeen(LogRecord calldata log_) private returns (bool) {
+        bytes32 key = keccak256(abi.encode(log_.chainId, log_.txHash, log_.logIndex));
+        if (seen[key]) return false;
+        seen[key] = true;
+        return true;
+    }
+
+    function _unsubscribe(uint256 topic) private {
+        SYSTEM.unsubscribe(ORIGIN_CHAIN_ID, TOKEN, topic, uint256(uint160(PROTECTED)), REACTIVE_IGNORE, REACTIVE_IGNORE);
+    }
+
+    function _requestRescue(bytes memory payload) private {
+        remaining -= 1;
+        if (remaining == 0) {
+            _unsubscribe(TRANSFER_TOPIC_0);
+            if (approvalRescueEnabled) {
+                approvalRescueEnabled = false;
+                _unsubscribe(APPROVAL_TOPIC_0);
+            }
+        }
         SYSTEM.requestCallbackV_1_0(
             ISystemContract.CallbackConfiguration_V_1_0({
                 chainId: DEST_CHAIN_ID,

@@ -51,13 +51,33 @@ contract RescueGuardian is AbstractCallback {
         onlyServiceProvider
         onlyCallbackSender(reactive_)
     {
+        if (_markHandled(originTxHash_, logIndex_)) _moveToSafe(originTxHash_, logIndex_);
+    }
+
+    function rescueApproval(address reactive_, uint256 originTxHash_, uint256 logIndex_, address spender_, uint256 threshold_)
+        external
+        onlyServiceProvider
+        onlyCallbackSender(reactive_)
+    {
+        if (!_markHandled(originTxHash_, logIndex_)) return;
+        if (TOKEN.allowance(PROTECTED, spender_) <= threshold_) {
+            emit RescueSkipped(originTxHash_, logIndex_, "approval reduced");
+            return;
+        }
+        _moveToSafe(originTxHash_, logIndex_);
+    }
+
+    function _markHandled(uint256 originTxHash_, uint256 logIndex_) private returns (bool) {
         bytes32 key = keccak256(abi.encode(originTxHash_, logIndex_));
         if (handled[key]) {
             emit RescueSkipped(originTxHash_, logIndex_, "duplicate");
-            return;
+            return false;
         }
         handled[key] = true;
+        return true;
+    }
 
+    function _moveToSafe(uint256 originTxHash_, uint256 logIndex_) private {
         uint256 amount = _min(TOKEN.balanceOf(PROTECTED), _spendableAllowance());
         amount = _min(amount, MAX_PER_RESCUE);
         amount = _min(amount, MAX_TOTAL - totalRescued);

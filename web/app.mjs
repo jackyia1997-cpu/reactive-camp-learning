@@ -8,6 +8,7 @@ const artifacts = await fetch("/contracts.json").then(response => response.json(
 const provider = window.ethereum;
 const form = byId("settings");
 const trustedForm = byId("trusted-form");
+const approvalRescueForm = byId("approval-rescue-form");
 const requestedTopic = "0x3fea28ae531038fe5468d875dfd4ed51df463364b27fabbcca924e59daa7af45";
 const rescuedTopic = "0x974dd3ecadf080263a53c111f28f86729e9c6e326172cf64ede12b830ee21a71";
 let wallet;
@@ -17,6 +18,7 @@ let busy = false;
 let paused = false;
 let alertOnly = null;
 let trustedResult;
+let approvalRescueRule;
 
 async function rpc(chain, method, params = []) {
   const result = await fetch("/rpc/" + chain, {
@@ -64,6 +66,8 @@ function renderSetup() {
   byId("mode").disabled = busy;
   byId("add-trusted").disabled = busy || trustedResult !== false;
   byId("remove-trusted").disabled = busy || trustedResult !== true;
+  byId("approval-rescue-enable").disabled = busy;
+  byId("approval-rescue-disable").disabled = busy || !approvalRescueRule?.enabled;
   byId("connect").disabled = busy;
   byId("demo").disabled = busy;
   byId("account").textContent = wallet ? "已连接 " + chop(wallet) : "";
@@ -252,7 +256,8 @@ async function refreshHistory(item, decimals) {
     try {
       const head = item.guardToBlock || await rpc("lasna", "eth_blockNumber");
       const alertTopic = artifacts.GuardReactive.riskAlertTopic;
-      const topics = alertTopic ? [[requestedTopic, alertTopic]] : [requestedTopic];
+      const approvalTopic = artifacts.GuardReactive.approvalRescueTopic;
+      const topics = [[requestedTopic, alertTopic, approvalTopic].filter(Boolean)];
       const records = await rpc("lasna", "eth_getLogs", [{
         address: item.guard, topics,
         fromBlock: logRange(head, item.guardFromBlock), toBlock: head
@@ -264,7 +269,8 @@ async function refreshHistory(item, decimals) {
           const recipient = chop(addressOf(log.topics[2]));
           events.push({ log, title: "仅提醒 · 转出 " + amount + " 至 " + recipient, source, chain: "lasna" });
         } else if (!completed.has(source + log.data.slice(2, 66))) {
-          events.push({ log, title: "已请求救援，待确认结果", source, chain: "lasna" });
+          const title = log.topics[0] === approvalTopic ? "超额授权已请求救援" : "已请求救援，待确认结果";
+          events.push({ log, title, source, chain: "lasna" });
         }
       }
     } catch {
@@ -274,7 +280,7 @@ async function refreshHistory(item, decimals) {
   byId("history").replaceChildren(...events.slice(0, 15).map(({ log, title, source, chain = "sepolia" }) => {
     const li = document.createElement("li");
     li.append(title, " · ", link(chains[chain].scan + "/tx/" + log.transactionHash, "查看执行"));
-    if (source) li.append(" · ", link(chains.sepolia.scan + "/tx/" + source, "触发转账"));
+    if (source) li.append(" · ", link(chains.sepolia.scan + "/tx/" + source, "源链事件"));
     return li;
   }));
   if (!events.length) byId("history-note").textContent += " 这段区块内没有救援记录。";
@@ -287,6 +293,8 @@ async function refresh() {
   byId("mode").hidden = true;
   byId("mode-note").hidden = true;
   byId("trusted").hidden = true;
+  byId("approval-rescue").hidden = true;
+  approvalRescueRule = undefined;
   byId("history").replaceChildren();
   byId("history-note").textContent = "读取 Lasna 风险事件和 Sepolia 救援结果。";
   if (!item?.guardian) {
@@ -332,6 +340,23 @@ async function refresh() {
   byId("mode").hidden = !canManage || alertOnly === null;
   byId("mode-note").hidden = byId("mode").hidden;
   byId("mode").textContent = alertOnly ? "切换为自动救援" : "切换为仅提醒";
+  if (canManage && artifacts.GuardReactive.methods["approvalRescueEnabled()"]) {
+    const rule = await Promise.all([
+      guard(item, "approvalRescueEnabled"), guard(item, "approvalThreshold"), guard(item, "trustedSpender")
+    ]).catch(() => null);
+    if (rule) {
+      const [enabled, limit, trusted] = rule;
+      approvalRescueRule = { enabled: BigInt(enabled) !== 0n, limit: BigInt(limit), trusted: addressOf(trusted) };
+      byId("approval-rescue").hidden = false;
+      byId("approval-rescue-state").textContent = approvalRescueRule.enabled
+        ? "已启用。授权门槛 " + units(limit, decimals) + (alertOnly ? " · 全局仅提醒模式生效" : "")
+        : "已关闭。可在已有救援授权的情况下开启。";
+      if (approvalRescueRule.enabled) {
+        approvalRescueForm.elements["approval-threshold"].value = units(limit, decimals);
+        approvalRescueForm.elements["trusted-spender"].value = approvalRescueRule.trusted === zero ? "" : approvalRescueRule.trusted;
+      }
+    }
+  }
   await refreshHistory(item, decimals);
 }
 
@@ -435,3 +460,27 @@ trustedForm.oninput = () => {
 trustedForm.onsubmit = run(async () => updateTrustedStatus(trustedAddress()));
 byId("add-trusted").onclick = run(async () => changeTrusted(true));
 byId("remove-trusted").onclick = run(async () => changeTrusted(false));
+
+async function changeApprovalRescue(enabled) {
+  if (sample || !state?.guard || !approvalRescueRule || !(await checkBinding(state))) {
+    throw Error("请先完成新版救援合约的部署和绑定");
+  }
+  let { limit, trusted } = approvalRescueRule;
+  if (enabled) {
+    const input = new FormData(approvalRescueForm);
+    const entered = input.get("approval-threshold").trim();
+    limit = /^0+(\.0+)?$/.test(entered) ? 0n : parseUnits(entered, state.decimals);
+    trusted = input.get("trusted-spender").trim().toLowerCase() || zero;
+    if (!isAddress(trusted)) throw Error("请填写有效的可信授权对象");
+    if ((await authorizationStatus(state)).amount === 0n) throw Error("请先设置有效的救援额度");
+  }
+  const method = artifacts.GuardReactive.methods["setApprovalRescue(bool,uint256,address)"];
+  const hash = await send("lasna", { to: state.guard, data: calldata(method, enabled ? 1 : 0, limit, trusted) });
+  const result = await receipt("lasna", hash);
+  if (result && BigInt(result.status) !== 1n) throw Error("授权救援规则更新失败");
+  if (!result) message("规则更新已提交。确认后请刷新，交易编号 " + hash);
+  await refresh();
+}
+
+approvalRescueForm.onsubmit = run(() => changeApprovalRescue(true));
+byId("approval-rescue-disable").onclick = run(() => changeApprovalRescue(false));

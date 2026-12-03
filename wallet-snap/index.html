@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>亡羊补牢 · 签名前检查</title>
+<style>
+  :root{font:16px system-ui;background:#f8f4e9;color:#1c3027}
+  main{max-width:660px;margin:56px auto;padding:0 24px}
+  form,label{display:grid;gap:9px} form{gap:17px;margin:24px 0}
+  [hidden]{display:none}
+  button,input{font:inherit;padding:10px 12px;border:1px solid #657a69;border-radius:7px}
+  button{background:#155941;color:white}.muted{color:#4d6557}
+  input{width:100%;box-sizing:border-box}
+</style>
+<main>
+<h1>亡羊补牢 · 签名前检查</h1>
+<p>Sepolia 测试配置。MetaMask Flask 安装实验插件后，可以在支持的授权签名里看到风险。</p>
+<button id="install" type="button">在 Flask 安装本机测试插件</button>
+<form id="rule" hidden>
+  <label>代币合约地址<input id="token" required pattern="0x[0-9a-fA-F]{40}"></label>
+  <label>代币简称<input id="symbol" required maxlength="12"></label>
+  <label>小数精度<input id="decimals" type="number" min="0" max="36" step="1" required></label>
+  <label>授权上限<input id="cap" inputmode="decimal" required></label>
+  <label>可信应用地址<input id="trusted" required pattern="0x[0-9a-fA-F]{40}"></label>
+  <button type="submit">在钱包中确认这条规则</button>
+</form>
+<p id="status" class="muted" role="status" aria-live="polite"></p>
+</main>
+<script src="/settings.js" defer></script>
+</html>

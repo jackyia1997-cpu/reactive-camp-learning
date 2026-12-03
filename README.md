@@ -8,6 +8,12 @@
 
 Reactive Builder Camp 项目，赛道 2「Set It and Forget It」。
 
+## v1.3 授权后自动救援 · 测试网验收中
+
+用户可以另行开启超额授权自动救援。选定的 Sepolia 代币出现超过自定门槛的授权时，Lasna 发起救援请求，Sepolia 守护合约复核授权后，把当时仍在钱包里、且在救援额度以内的代币转进预设保险箱。保护 1,000 PRAC 可以直接设 1,000 PRAC 的救援额度。这个额度平时留在钱包里，和判断授权风险的门槛各自设置。
+
+合约、网页开关和本机签名前提醒原型都已通过各自的本地测试。本次链上实测以 v1.2 提醒与下方的 v1.1 转出救援回执为准。 [v1.3 功能与测试](notes/approval-rescue.md)
+
 ## v1.2 授权上链先提醒
 
 新增 `ApprovalMonitor`。它在 Lasna 监听指定钱包、指定 ERC-20 的 `Approval` 事件，发现超过配置上限或无限授权时记录 `ApprovalAlert`。提醒阶段保留原有的代币余额，异常转出救援仍由现有守护合约处理。
@@ -69,7 +75,7 @@ bash go.sh setup      # 下载依赖 + forge test
 | Reactive 检查规则并发出救援请求 | [Lasna 交易](https://lasna.reactscan.net/tx/0x5acaa05b1ad5c6c8cb7afe6ee44492f0a8a7175e7116451ae30ae73ec26d8265) |
 | 保险箱收到剩余 700 PRAC | [Sepolia 到账](https://sepolia.etherscan.io/tx/0x5818a4a4cca64b426d87148d61180298198f5e217f890fbe45e19d971be59d46) |
 
-本次从源交易到保险箱到账，区块时间戳相差 12 秒。网页签名流程通过模拟钱包测试，本次实网交易通过 Foundry 签名。Foundry 本地还覆盖授权到期和重复回调。
+本次源交易与 Lasna 请求显示在同一秒，保险箱到账在 Sepolia 的下一个区块，区块时间戳相差 12 秒。秒级时间戳只能显示区块记录的时间。回调按实际执行时的余额和授权额度救援。网页签名流程通过模拟钱包测试，本次实网交易通过 Foundry 签名。Foundry 本地还覆盖授权到期和重复回调。
 
 ### 在本机打开测试网页
 

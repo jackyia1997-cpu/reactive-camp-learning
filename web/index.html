@@ -130,6 +130,19 @@
     </form>
     <p id="trusted-result" role="status" aria-live="polite"></p>
   </section>
+  <section id="approval-rescue" hidden>
+    <h2>超额授权自动救援</h2>
+    <p>默认关闭。启用后，高于门槛的普通 ERC-20 授权可触发自动救援。转出和授权共用剩余救援次数与额度。</p>
+    <form id="approval-rescue-form">
+      <label>授权风险门槛 <input name="approval-threshold" value="100" inputmode="decimal" required></label>
+      <label>可信授权对象（选填） <input name="trusted-spender" pattern="0x[0-9a-fA-F]{40}" spellcheck="false" placeholder="0x…"></label>
+      <div class="actions">
+        <button id="approval-rescue-enable" type="submit">确认开启或更新规则</button>
+        <button id="approval-rescue-disable" class="secondary" type="button">关闭授权触发</button>
+      </div>
+    </form>
+    <p id="approval-rescue-state" role="status" aria-live="polite"></p>
+  </section>
 </main>
 <script type="module" src="/app.mjs"></script>
 <script type="module" src="/approval-alert.mjs"></script>

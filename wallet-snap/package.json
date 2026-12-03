@@ -1,0 +1,14 @@
+{
+  "name": "save-whats-left-wallet-snap",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test snap.test.cjs",
+    "start": "node serve.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jackyia1997-cpu/reactive-camp-learning"
+  }
+}
