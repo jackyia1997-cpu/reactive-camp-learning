@@ -6,7 +6,7 @@ const pkg = JSON.parse(await readFile(file("./package.json"), "utf8"));
 const bundle = await readFile(file("./snap.cjs"));
 const manifest = {
   version: pkg.version,
-  proposedName: "亡羊补牢 · Sign Before You Spend",
+  proposedName: "Save What's Left — Approval Preview",
   description: "Shows approval risks before signing Sepolia testnet transactions and messages.",
   repository: pkg.repository,
   source: {

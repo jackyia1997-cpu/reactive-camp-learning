@@ -33,12 +33,12 @@ export const defaultRescueLimit = 3;
 
 export function parseUnits(value, decimals) {
   if (!/^\d+(\.\d+)?$/.test(value) || !Number.isInteger(decimals) || decimals < 0 || decimals > 36) {
-    throw Error("请输入有效代币金额");
+    throw Error("Enter a valid token amount.");
   }
   const [whole, fraction = ""] = value.split(".");
-  if (fraction.length > decimals) throw Error("金额的小数位超过代币精度");
+  if (fraction.length > decimals) throw Error("Amount has more decimal places than the token supports.");
   const result = BigInt(whole + fraction.padEnd(decimals, "0"));
-  if (result <= 0n || result >= 2n ** 256n) throw Error("金额超出支持范围");
+  if (result <= 0n || result >= 2n ** 256n) throw Error("Amount is outside the supported range.");
   return result;
 }
 
@@ -52,42 +52,42 @@ export function units(value, decimals) {
 export function plan(config, artifacts) {
   const { wallet, vault, token, decimals } = config;
   if (![wallet, vault, token].every(value => isAddress(value) && value.toLowerCase() !== zero)
-    || wallet.toLowerCase() === vault.toLowerCase()) throw Error("请填写有效且不同的钱包和保险箱地址");
+    || wallet.toLowerCase() === vault.toLowerCase()) throw Error("Enter valid, different wallet and vault addresses.");
   const threshold = parseUnits(config.threshold, decimals);
   const cap = parseUnits(config.cap, decimals);
   const usesPermit2 = config.authorization === "permit2";
   if (usesPermit2 && (cap >= 2n ** 160n - 1n || !permit2.durations.includes(Number(config.approvalDays)))) {
-    throw Error("请选择有效的 Permit2 授权额度和期限");
+    throw Error("Select a valid Permit2 cap and duration.");
   }
   const limit = Number(config.limit ?? defaultRescueLimit);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 5) throw Error("请选择 1 到 5 次救援");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 5) throw Error("Choose 1 to 5 rescues.");
   const guard = artifacts.GuardReactive;
   const guardian = usesPermit2 ? artifacts.Permit2RescueGuardian : artifacts.RescueGuardian;
-  if (!guardian) throw Error("当前页面缺少救援合约部署数据");
+  if (!guardian) throw Error("Guardian deployment data is missing.");
   const steps = [
-    { key: "guard", chain: "lasna", label: "部署守护合约 · 0.3 lREACT 起", transaction: () => ({
+    { key: "guard", chain: "lasna", label: "Deploy Lasna guard · 0.3 lREACT", transaction: () => ({
       data: guard.bytecode + [chains.sepolia.id, token, wallet, vault, chains.sepolia.id, threshold, limit].map(word).join(""),
       value: quantity(300000000000000000n)
     }) },
-    { key: "guardian", chain: "sepolia", label: "部署救援合约 · 0.005 Sepolia ETH 起", transaction: state => ({
+    { key: "guardian", chain: "sepolia", label: "Deploy Sepolia guardian · 0.005 Sepolia ETH", transaction: state => ({
       data: guardian.bytecode + [proxy, state.guard, token, wallet, vault, cap, cap].map(word).join(""),
       value: quantity(5000000000000000n)
     }) },
-    { key: "binding", chain: "lasna", label: "绑定两份合约", transaction: state => ({
+    { key: "binding", chain: "lasna", label: "Link the contracts", transaction: state => ({
       to: state.guard, data: calldata(guard.methods["setGuardian(address)"], state.guardian)
     }) }
   ];
   if (!usesPermit2) {
-    steps.push({ key: "approval", chain: "sepolia", label: "签署有限额度授权", transaction: state => ({
+    steps.push({ key: "approval", chain: "sepolia", label: "Approve a limited allowance", transaction: state => ({
       to: token, data: calldata(erc20.approve, state.guardian, cap)
     }) });
     return steps;
   }
   steps.push(
-    { key: "permit2Token", chain: "sepolia", label: "给 Permit2 授权该代币额度", transaction: () => ({
+    { key: "permit2Token", chain: "sepolia", label: "Approve the token allowance for Permit2", transaction: () => ({
       to: token, data: calldata(erc20.approve, permit2.address, cap)
     }) },
-    { key: "approval", chain: "sepolia", label: "设定守护合约的授权额度和期限", transaction: (state, chainTime) => ({
+    { key: "approval", chain: "sepolia", label: "Set the guardian's allowance and expiry", transaction: (state, chainTime) => ({
       to: permit2.address,
       data: calldata(permit2.approve, token, state.guardian, cap, chainTime + BigInt(config.approvalDays) * 86400n)
     }) }

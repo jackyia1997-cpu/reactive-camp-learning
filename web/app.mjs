@@ -70,24 +70,24 @@ function renderSetup() {
   byId("approval-rescue-disable").disabled = busy || !approvalRescueRule?.enabled;
   byId("connect").disabled = busy;
   byId("demo").disabled = busy;
-  byId("account").textContent = wallet ? "已连接 " + chop(wallet) : "";
+  byId("account").textContent = wallet ? "Connected " + chop(wallet) : "";
   byId("approval-days").hidden = byId("authorization").value === "direct";
   if (!configured) return;
   const steps = plan(state, artifacts);
-  byId("rule").textContent = "达到 " + state.threshold + " 时触发。救援只转往 " + state.vault +
-    "，总额上限 " + state.cap + "，最多请求救援 " + (state.limit ?? defaultRescueLimit) +
-    " 次。用完后自动退订。单独向钱包确认下面每一步。";
+  byId("rule").textContent = "Triggers at " + state.threshold + ". Vault: " + state.vault +
+    ". Total cap: " + state.cap + ". Rescue limit: " + (state.limit ?? defaultRescueLimit) +
+    ". Monitoring stops after the limit is reached. Confirm each step in your wallet.";
   byId("steps").replaceChildren(...steps.map(step => {
     const entry = document.createElement("li");
     const hash = state.transactions[step.key];
-    entry.textContent = step.label + (hash ? " · " + (state.pending?.hash === hash ? "等待确认" : "已确认")
-      : state.skipped?.[step.key] ? " · 已有足额授权" : "");
-    if (hash) entry.append(" ", link(chains[step.chain].scan + "/tx/" + hash, "交易"));
+    entry.textContent = step.label + (hash ? " · " + (state.pending?.hash === hash ? "Pending" : "Confirmed")
+      : state.skipped?.[step.key] ? " · Allowance already set" : "");
+    if (hash) entry.append(" ", link(chains[step.chain].scan + "/tx/" + hash, "Transaction"));
     return entry;
   }));
   byId("next").hidden = state.step >= steps.length;
   byId("next").disabled = busy;
-  byId("next").textContent = state.pending ? "检查待确认交易" : steps[state.step]?.label || "";
+  byId("next").textContent = state.pending ? "Check pending transaction" : steps[state.step]?.label || "";
   byId("change").hidden = state.step > 0 || !!state.pending;
   byId("change").disabled = busy;
 }
@@ -127,7 +127,7 @@ async function switchChain(chain) {
   const target = chains[chain];
   const request = (method, params = []) => provider.request({ method, params });
   const accounts = await request("eth_accounts");
-  if (accounts[0]?.toLowerCase() !== wallet) throw Error("钱包账户已切换，请重新连接");
+  if (accounts[0]?.toLowerCase() !== wallet) throw Error("Wallet account changed. Reconnect to continue.");
   try {
     await request("wallet_switchEthereumChain", [{ chainId: target.id }]);
   } catch (error) {
@@ -139,7 +139,7 @@ async function switchChain(chain) {
     }]);
     await request("wallet_switchEthereumChain", [{ chainId: target.id }]);
   }
-  if (BigInt(await request("eth_chainId")) !== BigInt(target.id)) throw Error("请切换到 " + target.name);
+  if (BigInt(await request("eth_chainId")) !== BigInt(target.id)) throw Error("Switch your wallet to " + target.name);
 }
 
 async function send(chain, transaction) {
@@ -180,13 +180,13 @@ async function confirmStep() {
   const step = plan(state, artifacts)[state.step];
   if (!state.pending) {
     if (["approval", "permit2Token"].includes(step.key) && !(await checkBinding(state))) {
-      throw Error("链上绑定或收款地址与配置不一致");
+      throw Error("The linked contract or vault does not match your configuration.");
     }
     if (step.key === "permit2Token" && BigInt(await permit2TokenAllowance(state)) >= parseUnits(state.cap, state.decimals)) {
       state.skipped = { permit2Token: true };
       state.step++;
       save();
-      message("现有 Permit2 代币额度足够，请继续设置守护合约的限额和期限。");
+      message("The token allowance is ready. Set the guardian's cap and expiry next.");
       return;
     }
     if (step.key === "approval" && usesPermit2(state) &&
@@ -195,7 +195,7 @@ async function confirmStep() {
       delete state.transactions.permit2Token;
       delete state.skipped?.permit2Token;
       save();
-      throw Error("请先恢复 Permit2 的代币额度，再设守护合约权限。");
+      throw Error("Restore the token allowance before configuring the guardian.");
     }
     const now = step.key === "approval" && usesPermit2(state) ? await chainTime() : null;
     const hash = await send(step.chain, step.transaction(state, now));
@@ -206,17 +206,17 @@ async function confirmStep() {
   }
   const result = await receipt(step.chain, state.pending.hash);
   if (!result) {
-    message("交易已发出。确认后点「检查待确认交易」继续。");
+    message("Transaction submitted. Check its confirmation to continue.");
     return;
   }
   if (BigInt(result.status) !== 1n) {
     delete state.transactions[step.key];
     state.pending = null;
     save();
-    throw Error("该笔交易失败，可以重试当前步骤");
+    throw Error("Transaction failed. You can retry this step.");
   }
   if (step.key === "guard" || step.key === "guardian") {
-    if (!isAddress(result.contractAddress)) throw Error("该笔交易未返回合约地址");
+    if (!isAddress(result.contractAddress)) throw Error("The receipt contains no deployed contract address.");
     state[step.key] = result.contractAddress.toLowerCase();
     if (step.key === "guardian") state.fromBlock = result.blockNumber;
     if (step.key === "guard") state.guardFromBlock = result.blockNumber;
@@ -224,7 +224,7 @@ async function confirmStep() {
   state.step++;
   state.pending = null;
   save();
-  message(state.step === plan(state, artifacts).length ? "配置交易全部确认。正在检查链上授权。" : "交易已确认，可以继续下一步。");
+  message(state.step === plan(state, artifacts).length ? "Setup confirmed. Checking your allowance." : "Transaction confirmed. Continue to the next step.");
   await refresh();
 }
 
@@ -242,16 +242,16 @@ async function refreshHistory(item, decimals) {
   ]);
   const events = [
     ...success.map(log => ({
-      log, title: "已到账 " + units("0x" + log.data.slice(66, 130), decimals),
+      log, title: "Rescued " + units("0x" + log.data.slice(66, 130), decimals),
       source: log.topics[1], originIndex: log.data.slice(2, 66)
     })),
     ...failure.map(log => ({
-      log, title: "回调失败", source: log.data.length >= 330 ? "0x" + log.data.slice(202, 266) : "",
+      log, title: "Callback failed", source: log.data.length >= 330 ? "0x" + log.data.slice(202, 266) : "",
       originIndex: log.data.length >= 330 ? log.data.slice(266, 330) : ""
     }))
   ].sort((a, b) => Number(BigInt(b.log.blockNumber) - BigInt(a.log.blockNumber)));
   const completed = new Set(events.map(entry => entry.source + entry.originIndex));
-  byId("history-note").textContent = item.toBlock ? "显示 11 月 27 日演示区块的链上救援事件。" : "显示 Sepolia 最近 1,001 个区块内的链上救援事件。";
+  byId("history-note").textContent = item.toBlock ? "Showing the verified November 27 demo records." : "Showing rescue events from the latest 1,001 Sepolia blocks.";
   if (item.guardFromBlock) {
     try {
       const head = item.guardToBlock || await rpc("lasna", "eth_blockNumber");
@@ -267,23 +267,23 @@ async function refreshHistory(item, decimals) {
         if (log.topics[0] === alertTopic) {
           const amount = units("0x" + log.data.slice(66, 130), decimals);
           const recipient = chop(addressOf(log.topics[2]));
-          events.push({ log, title: "仅提醒 · 转出 " + amount + " 至 " + recipient, source, chain: "lasna" });
+          events.push({ log, title: "Alert only · Sent " + amount + " to " + recipient, source, chain: "lasna" });
         } else if (!completed.has(source + log.data.slice(2, 66))) {
-          const title = log.topics[0] === approvalTopic ? "超额授权已请求救援" : "已请求救援，待确认结果";
+          const title = log.topics[0] === approvalTopic ? "Oversized allowance triggered rescue" : "Rescue requested";
           events.push({ log, title, source, chain: "lasna" });
         }
       }
     } catch {
-      byId("history-note").textContent += " Lasna 请求记录暂不可用。";
+      byId("history-note").textContent += " Lasna requests are temporarily unavailable.";
     }
   }
   byId("history").replaceChildren(...events.slice(0, 15).map(({ log, title, source, chain = "sepolia" }) => {
     const li = document.createElement("li");
-    li.append(title, " · ", link(chains[chain].scan + "/tx/" + log.transactionHash, "查看执行"));
-    if (source) li.append(" · ", link(chains.sepolia.scan + "/tx/" + source, "源链事件"));
+    li.append(title, " · ", link(chains[chain].scan + "/tx/" + log.transactionHash, "View execution"));
+    if (source) li.append(" · ", link(chains.sepolia.scan + "/tx/" + source, "Source event"));
     return li;
   }));
-  if (!events.length) byId("history-note").textContent += " 这段区块内没有救援记录。";
+  if (!events.length) byId("history-note").textContent += " No rescues in this block range.";
 }
 
 async function refresh() {
@@ -296,12 +296,12 @@ async function refresh() {
   byId("approval-rescue").hidden = true;
   approvalRescueRule = undefined;
   byId("history").replaceChildren();
-  byId("history-note").textContent = "读取 Lasna 风险事件和 Sepolia 救援结果。";
+  byId("history-note").textContent = "Review risk events on Lasna and rescue receipts on Sepolia.";
   if (!item?.guardian) {
-    rows([["当前状态", item ? "配置中" : "选择测试网案例或启用一份新保护。"]]);
+    rows([["Status", item ? "Setup in progress" : "Open the testnet example or set up your own protection."]]);
     return;
   }
-  rows([["当前状态", "正在读取链上数据…"]]);
+  rows([["Status", "Reading on-chain data…"]]);
   const [decimalsRaw, authorization, balance, pausedRaw, remaining, threshold, rescued, maxTotal, bound, mode] = await Promise.all([
     call("sepolia", item.token, erc20.decimals),
     authorizationStatus(item),
@@ -313,33 +313,33 @@ async function refresh() {
   const decimals = Number(BigInt(decimalsRaw));
   paused = BigInt(pausedRaw) !== 0n;
   alertOnly = mode == null ? null : BigInt(mode) !== 0n;
-  let label = "已配置并授权";
-  if (!bound) label = "待绑定";
-  else if (BigInt(remaining) === 0n) label = "保护次数已用完";
-  else if (paused) label = "已暂停";
-  else if (alertOnly) label = "仅提醒";
-  else if (BigInt(rescued) >= BigInt(maxTotal)) label = "保护额度已用完";
-  else if (authorization.expired) label = "Permit2 授权已到期";
-  else if (authorization.amount === 0n) label = "待授权";
-  else if (BigInt(balance) === 0n) label = "已配置并授权 · 钱包暂无该代币";
+  let label = "Ready";
+  if (!bound) label = "Link pending";
+  else if (BigInt(remaining) === 0n) label = "Rescue count reached";
+  else if (paused) label = "Paused";
+  else if (alertOnly) label = "Alert only";
+  else if (BigInt(rescued) >= BigInt(maxTotal)) label = "Rescue cap reached";
+  else if (authorization.expired) label = "Permit2 allowance expired";
+  else if (authorization.amount === 0n) label = "Awaiting approval";
+  else if (BigInt(balance) === 0n) label = "Ready · No token balance";
   rows([
-    ["当前状态", label], ["受保护钱包", item.wallet], ["保险箱", item.vault],
-    ["触发门槛", units(threshold, decimals)], ["钱包代币余额", units(balance, decimals)],
-    ["授权方式", usesPermit2(item) ? "Permit2" : "ERC-20 直接授权"],
-    ["链上剩余授权", units(authorization.amount, decimals)], ["累计救援", units(rescued, decimals)],
-    ...(usesPermit2(item) ? [["授权到期", authorization.expiration
-      ? new Date(Number(authorization.expiration) * 1000).toLocaleString() : "待授权"]] : []),
-    ["剩余触发次数", String(BigInt(remaining))], ["代币", link(chains.sepolia.scan + "/address/" + item.token, item.token)],
-    ["测试网络", "Sepolia / Lasna"]
+    ["Status", label], ["Protected wallet", item.wallet], ["Vault", item.vault],
+    ["Transfer threshold", units(threshold, decimals)], ["Wallet token balance", units(balance, decimals)],
+    ["Approval method", usesPermit2(item) ? "Permit2" : "Direct ERC-20 allowance"],
+    ["Remaining allowance", units(authorization.amount, decimals)], ["Total rescued", units(rescued, decimals)],
+    ...(usesPermit2(item) ? [["Allowance expires", authorization.expiration
+      ? new Date(Number(authorization.expiration) * 1000).toLocaleString("en", { timeZoneName: "short" }) : "Awaiting approval"]] : []),
+    ["Rescues remaining", String(BigInt(remaining))], ["Token", link(chains.sepolia.scan + "/address/" + item.token, item.token)],
+    ["Networks", "Sepolia / Lasna"]
   ]);
   const canManage = !sample && bound && item.wallet === wallet && BigInt(remaining) > 0n;
   byId("pause").hidden = !canManage;
   byId("pause-note").hidden = !canManage;
   byId("trusted").hidden = !canManage || !artifacts.GuardReactive.methods["trustedRecipients(address)"];
-  byId("pause").textContent = paused ? "恢复保护" : "暂停保护";
+  byId("pause").textContent = paused ? "Resume protection" : "Pause protection";
   byId("mode").hidden = !canManage || alertOnly === null;
   byId("mode-note").hidden = byId("mode").hidden;
-  byId("mode").textContent = alertOnly ? "切换为自动救援" : "切换为仅提醒";
+  byId("mode").textContent = alertOnly ? "Enable automatic rescue" : "Switch to alert only";
   if (canManage && artifacts.GuardReactive.methods["approvalRescueEnabled()"]) {
     const rule = await Promise.all([
       guard(item, "approvalRescueEnabled"), guard(item, "approvalThreshold"), guard(item, "trustedSpender")
@@ -349,8 +349,8 @@ async function refresh() {
       approvalRescueRule = { enabled: BigInt(enabled) !== 0n, limit: BigInt(limit), trusted: addressOf(trusted) };
       byId("approval-rescue").hidden = false;
       byId("approval-rescue-state").textContent = approvalRescueRule.enabled
-        ? "已启用。授权门槛 " + units(limit, decimals) + (alertOnly ? " · 全局仅提醒模式生效" : "")
-        : "已关闭。可在已有救援授权的情况下开启。";
+        ? "On · Approval threshold " + units(limit, decimals) + (alertOnly ? " · Alert-only mode is active" : "")
+        : "Off. Set a rescue allowance to enable this rule.";
       if (approvalRescueRule.enabled) {
         approvalRescueForm.elements["approval-threshold"].value = units(limit, decimals);
         approvalRescueForm.elements["trusted-spender"].value = approvalRescueRule.trusted === zero ? "" : approvalRescueRule.trusted;
@@ -370,8 +370,8 @@ function run(action) {
     try {
       await action();
     } catch (error) {
-      message(error.code === 4001 ? "已取消钱包确认，可以再次尝试。" : error.message);
-      if (byId("status").textContent.includes("正在读取链上数据")) rows([["当前状态", "读取失败，可点刷新重试。"]]);
+      message(error.code === 4001 ? "Wallet confirmation cancelled. You can try again." : error.message);
+      if (byId("status").textContent.includes("Reading on-chain data")) rows([["Status", "Could not load on-chain data. Refresh to retry."]]);
     } finally {
       busy = false;
       renderSetup();
@@ -380,7 +380,7 @@ function run(action) {
 }
 
 byId("connect").onclick = run(async () => {
-  if (!provider) throw Error("请使用装有 MetaMask 等钱包扩展的浏览器打开本页。");
+  if (!provider) throw Error("Open this dashboard in a browser with MetaMask or a compatible wallet.");
   await connect(await provider.request({ method: "eth_requestAccounts" }));
 });
 provider?.on?.("accountsChanged", run(async () => connect(await provider.request({ method: "eth_accounts" }))));
@@ -393,17 +393,17 @@ byId("pause").onclick = run(async () => {
   const data = calldata(artifacts.GuardReactive.methods["setPaused(bool)"], paused ? 0 : 1);
   const hash = await send("lasna", { to: state.guard, data });
   const result = await receipt("lasna", hash);
-  if (result && BigInt(result.status) !== 1n) throw Error("状态修改交易失败");
-  if (!result) message("状态修改已提交，稍后刷新核对。交易编号 " + hash);
+  if (result && BigInt(result.status) !== 1n) throw Error("Could not update protection status");
+  if (!result) message("Status update submitted. Refresh to check. Transaction " + hash);
   await refresh();
 });
 byId("mode").onclick = run(async () => {
-  if (sample || !state?.guard || alertOnly === null) throw Error("请先启用支持模式切换的新测试网合约");
+  if (sample || !state?.guard || alertOnly === null) throw Error("Set up a guard that supports switching rescue modes.");
   const data = calldata(artifacts.GuardReactive.methods["setAlertOnly(bool)"], alertOnly ? 0 : 1);
   const hash = await send("lasna", { to: state.guard, data });
   const result = await receipt("lasna", hash);
-  if (result && BigInt(result.status) !== 1n) throw Error("模式切换交易失败");
-  if (!result) message("切换已提交，稍后刷新核对。交易编号 " + hash);
+  if (result && BigInt(result.status) !== 1n) throw Error("Could not switch protection mode");
+  if (!result) message("Mode change submitted. Refresh to check. Transaction " + hash);
   await refresh();
 });
 form.onsubmit = run(async () => {
@@ -411,12 +411,12 @@ form.onsubmit = run(async () => {
   const token = input.token.trim().toLowerCase();
   const vault = input.vault.trim().toLowerCase();
   if (!wallet || !isAddress(token) || !isAddress(vault) || token === zero || vault === zero || vault === wallet) {
-    throw Error("请检查代币、钱包和保险箱地址");
+    throw Error("Check the token, wallet, and vault addresses.");
   }
   const code = await rpc("sepolia", "eth_getCode", [token, "latest"]);
-  if (code === "0x") throw Error("该地址在 Sepolia 上没有代币合约");
+  if (code === "0x") throw Error("This address has no token contract on Sepolia.");
   if (input.authorization === "permit2" && await rpc("sepolia", "eth_getCode", [permit2.address, "latest"]) === "0x") {
-    throw Error("Sepolia 的 Permit2 合约暂时无法读取，请刷新检查网络。");
+    throw Error("Could not read Permit2 on Sepolia. Refresh to retry.");
   }
   const decimals = Number(BigInt(await call("sepolia", token, erc20.decimals)));
   await call("sepolia", token, erc20.balance, wallet);
@@ -425,12 +425,12 @@ form.onsubmit = run(async () => {
   state = next;
   save();
   enterSetup();
-  message("配置检查通过。请核对保险箱和授权上限，再部署。");
+  message("Configuration verified. Review the vault and rescue cap before deploying.");
 });
 
 function trustedAddress() {
   const address = new FormData(trustedForm).get("recipient").trim().toLowerCase();
-  if (!isAddress(address) || address === zero) throw Error("请填写有效的收款地址");
+  if (!isAddress(address) || address === zero) throw Error("Enter a valid recipient address.");
   return address;
 }
 
@@ -438,18 +438,18 @@ async function updateTrustedStatus(address) {
   const value = await call("lasna", state.guard, artifacts.GuardReactive.methods["trustedRecipients(address)"], address);
   if (address !== trustedAddress()) return;
   trustedResult = BigInt(value) !== 0n;
-  byId("trusted-result").textContent = chop(address) + (trustedResult ? " 已设为可信，向它转出会跳过救援。" : " 当前按默认救援规则处理。");
+  byId("trusted-result").textContent = chop(address) + (trustedResult ? " is trusted. Transfers to this address skip rescue." : " follows the standard rescue rules.");
 }
 
 async function changeTrusted(enabled) {
-  if (sample || !state?.guard) throw Error("请先启用自己的测试网保护");
+  if (sample || !state?.guard) throw Error("Set up your testnet protection first.");
   const address = trustedAddress();
   const method = artifacts.GuardReactive.methods["setTrustedRecipient(address,bool)"];
   const hash = await send("lasna", { to: state.guard, data: calldata(method, address, enabled ? 1 : 0) });
   const result = await receipt("lasna", hash);
-  if (result && BigInt(result.status) !== 1n) throw Error("常用地址更新失败");
+  if (result && BigInt(result.status) !== 1n) throw Error("Could not update the trusted recipient");
   if (result) await updateTrustedStatus(address);
-  else message("更新已提交。确认后可用「查链上状态」核对。交易编号 " + hash);
+  else message("Recipient update submitted. Check its on-chain status after confirmation. Transaction " + hash);
 }
 
 trustedForm.oninput = () => {
@@ -463,7 +463,7 @@ byId("remove-trusted").onclick = run(async () => changeTrusted(false));
 
 async function changeApprovalRescue(enabled) {
   if (sample || !state?.guard || !approvalRescueRule || !(await checkBinding(state))) {
-    throw Error("请先完成新版救援合约的部署和绑定");
+    throw Error("Deploy and link the updated rescue contracts first.");
   }
   let { limit, trusted } = approvalRescueRule;
   if (enabled) {
@@ -471,14 +471,14 @@ async function changeApprovalRescue(enabled) {
     const entered = input.get("approval-threshold").trim();
     limit = /^0+(\.0+)?$/.test(entered) ? 0n : parseUnits(entered, state.decimals);
     trusted = input.get("trusted-spender").trim().toLowerCase() || zero;
-    if (!isAddress(trusted)) throw Error("请填写有效的可信授权对象");
-    if ((await authorizationStatus(state)).amount === 0n) throw Error("请先设置有效的救援额度");
+    if (!isAddress(trusted)) throw Error("Enter a valid trusted spender.");
+    if ((await authorizationStatus(state)).amount === 0n) throw Error("Set an active rescue allowance first.");
   }
   const method = artifacts.GuardReactive.methods["setApprovalRescue(bool,uint256,address)"];
   const hash = await send("lasna", { to: state.guard, data: calldata(method, enabled ? 1 : 0, limit, trusted) });
   const result = await receipt("lasna", hash);
-  if (result && BigInt(result.status) !== 1n) throw Error("授权救援规则更新失败");
-  if (!result) message("规则更新已提交。确认后请刷新，交易编号 " + hash);
+  if (result && BigInt(result.status) !== 1n) throw Error("Could not update the approval rescue rule");
+  if (!result) message("Rule update submitted. Refresh after confirmation. Transaction " + hash);
   await refresh();
 }
 

@@ -1,46 +1,46 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>亡羊补牢 · 测试网</title>
+<title>Save What's Left — Testnet</title>
 <style>
-:root{color-scheme:light;font-family:Inter,"Microsoft YaHei",system-ui,sans-serif;color:#292238;background:#f6f5fa;--ink:#292238;--muted:#655e76;--line:#e4dfed;--brand:#5d37ae;--paper:#fff}
+:root{color-scheme:light;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#182722;background:#f0f3ef;--ink:#182722;--muted:#465d53;--line:#d6e0d8;--brand:#167352;--paper:#fff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0}
 html{scroll-behavior:smooth}
-a{color:#542b9d;text-underline-offset:3px}
-a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9967ef;outline-offset:3px}
+a{color:#175b45;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #167352;outline-offset:3px}
 .topbar{background:#fff;border-bottom:1px solid var(--line)}
 .top-inner{max-width:1180px;margin:auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:750;line-height:1.2}
 .brand small{display:block;color:var(--muted);font-size:.72rem;font-weight:550;margin-top:4px}
-.mark{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;background:#ece3ff;color:#642fc4;font-size:22px}
+.mark{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;background:#123c2e;color:#c3f39b;font-size:22px}
 .top-actions{display:flex;align-items:center;gap:14px}
 .top-actions a{text-decoration:none;font-size:.88rem;font-weight:650}
-.network{border:1px solid #e3d9f7;background:#f7f1ff;border-radius:30px;padding:6px 10px;color:#543580;font-size:.75rem;white-space:nowrap}
+.network{border:1px solid #d2e0d7;background:#eff5ed;border-radius:30px;padding:6px 10px;color:#235447;font-size:.75rem;white-space:nowrap}
 main{max-width:1180px;margin:auto;padding:28px 24px 52px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr);gap:16px}
-.hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:4%;align-items:center;background:radial-gradient(ellipse at 84% 20%,#5d3a9c 0,transparent 54%),#261a41;color:#fff;border-radius:24px;padding:clamp(22px,4vw,46px)}
-.hero p{color:#e5d9f8;margin:0 0 18px}
-.hero .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#e1c8ff;font-weight:750;margin-bottom:10px}
-h1{font-size:clamp(2rem,4.5vw,3.55rem);line-height:1.08;margin:0 0 13px;letter-spacing:-.045em}
+.hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:4%;align-items:center;background-color:#17382e;background-image:radial-gradient(#90bba12e 1px, transparent 1px);background-size:17px 17px;color:#fff;border-radius:24px;padding:clamp(22px,4vw,46px)}
+.hero p{color:#d9e9df;margin:0 0 18px}
+.hero .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#bbef9a;font-weight:750;margin-bottom:10px}
+h1{font-size:clamp(2.35rem,5vw,4.2rem);line-height:1.08;margin:0 0 13px;letter-spacing:-.05em}
 h2{font-size:1.18rem;margin:0 0 8px;letter-spacing:-.025em}
 p,li{line-height:1.55}
-.hero .secondary{border-color:#ab91d7;background:transparent;color:#fff}
-.hero .secondary:disabled{background:#43335c;color:#e6deef}
+.hero .secondary{border-color:#76958b;background:transparent;color:#fff}
+.hero .secondary:disabled{background:#375349;color:#fff}
 .hero #message{margin:.6rem 0 0;overflow-wrap:anywhere}
 .hero #message:empty,.hero #account:empty{display:none}
-.hero #account{color:#eadbff}
-.case{background:#fff;color:var(--ink);border-radius:17px;padding:17px 18px;box-shadow:0 14px 32px #140c2d40}
-.case .case-title{font-size:.79rem;color:#5f4378;font-weight:750;margin:0 0 8px}
+.hero #account{color:#d6efdb}
+.case{background:#fff;color:var(--ink);border-radius:17px;padding:17px 18px;box-shadow:0 14px 32px #091c1540}
+.case .case-title{font-size:.79rem;color:#3a6757;font-weight:750;margin:0 0 8px}
 .case-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 13px}
-.case-metrics div{background:#f4f0fb;padding:10px;border-radius:10px}
-.case-metrics span{display:block;color:#635b75;font-size:.73rem}
-.case-metrics strong{display:block;font-size:clamp(1.18rem,2.6vw,1.65rem);color:#361c6b;letter-spacing:-.04em}
+.case-metrics div{background:#eef3ee;padding:10px;border-radius:10px}
+.case-metrics span{display:block;color:#486256;font-size:.73rem}
+.case-metrics strong{display:block;font-size:clamp(1.18rem,2.6vw,1.65rem);color:#233c32;letter-spacing:-.04em}
 .case-metrics .rescued strong{color:#155e45}
 .case-metrics small{font-size:.66rem;letter-spacing:0}
 .route{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;list-style:none}
-.route li{font-size:.72rem;background:#f5f3f8;border-radius:5px}
+.route li{font-size:.72rem;background:#e7efe8;border-radius:5px}
 .route a{display:block;padding:5px 7px;font-weight:680;text-decoration:none}
 .route a:hover{text-decoration:underline}
 .route li+li{position:relative;margin-left:10px}
@@ -54,19 +54,19 @@ section p{font-size:.88rem;margin:.4rem 0 .85rem}
 form,dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 form label{display:grid;gap:5px;font-size:.8rem;font-weight:680}
 #settings>.actions{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
-input,select,button{padding:.65rem .78rem;border-radius:8px;border:1px solid #cfc7dd;font:inherit;min-height:41px}
-input,select{background:#fbfaff;color:var(--ink);width:100%}
-button{background:#5a35a7;border-color:#5a35a7;color:#fff;font-weight:720;font-size:.82rem;cursor:pointer}
+input,select,button{padding:.65rem .78rem;border-radius:8px;border:1px solid #b9cbbf;font:inherit;min-height:41px}
+input,select{background:#f8faf8;color:var(--ink);width:100%}
+button{background:#195641;border-color:#195641;color:#fff;font-weight:720;font-size:.82rem;cursor:pointer}
 button:hover:not(:disabled){filter:brightness(1.12)}
-button.secondary{background:#f6f1fc;color:#452681;border-color:#dcd0ed}
-button:disabled{background:#eeeaf4;color:#625970;border-color:#e2dbea;cursor:default}
+button.secondary{background:#eef4ef;color:#184f3e;border-color:#c9dbce}
+button:disabled{background:#edf1ed;color:#597066;border-color:#d9e3dc;cursor:default}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .panel-head{justify-content:space-between}
 .panel-head h2{margin:0}
 .muted,dt{color:var(--muted)}
 dt{font-size:.76rem}
 dd{margin:.2rem 0 0;overflow-wrap:anywhere;font-size:.86rem}
-#status>div{padding:9px 11px;background:#f7f5fa;border-radius:9px}
+#status>div{padding:9px 11px;background:#edf4ee;border-radius:9px}
 #history,#approval-watch-history{padding-left:18px}
 #history li,#approval-watch-history li{margin:.4rem 0;overflow-wrap:anywhere}
 #history:empty,#approval-watch-history:empty{margin:0}
@@ -83,133 +83,144 @@ summary{cursor:pointer;font-size:.82rem;font-weight:650;color:#604125}
   section{padding:15px}
 }
 @media(max-width:430px){form,dl{grid-template-columns:1fr}.case{padding:13px}.network{font-size:.68rem}.route a{font-size:.66rem;padding:5px}.hero .actions button{flex:1 1 auto}}
+
+.mark i{width:20px;height:23px;background:#caefaa;clip-path:polygon(50% 0,94% 12%,90% 62%,76% 83%,50% 100%,24% 83%,10% 62%,6% 12%);position:relative}
+.mark i::after{content:"";position:absolute;width:8px;height:5px;left:6px;top:7px;border:solid #153429;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.hero #connect{background:#c5f09d;border-color:#c5f09d;color:#153429}
+.hero #connect:disabled{background:#a5bd9e;border-color:#a5bd9e;color:#163229}
+.case-title{display:flex;align-items:center;gap:7px;letter-spacing:.06em}
+.case-title span{width:8px;height:8px;border-radius:50%;background:#367951}
+.case-metrics .rescued{background:#d9eddb}
+.case-metrics strong{font-variant-numeric:tabular-nums}
+.route a{min-height:30px;display:grid;align-items:center}
+#approval-alert p:last-of-type{margin-bottom:.7rem}
 </style>
 <div class="topbar">
   <div class="top-inner">
-    <a class="brand" href="/" aria-label="亡羊补牢首页"><span class="mark" aria-hidden="true">◇</span><span>亡羊补牢<small>Save What's Left</small></span></a>
-    <div class="top-actions"><a href="#setup">保护设置</a><a href="#history-panel">救援记录</a><span class="network">Sepolia + Reactive Lasna</span></div>
+    <a class="brand" href="/" aria-label="Save What's Left home"><span class="mark" aria-hidden="true"><i></i></span><span>Save What's Left</span></a>
+    <div class="top-actions"><a href="#setup">Setup</a><a href="#history-panel">Activity</a><span class="network">Sepolia + Reactive Lasna</span></div>
   </div>
 </div>
 <main>
   <header class="hero">
     <div>
-      <p class="eyebrow">Wallet protection · 钱包守护</p>
-      <h1>Save What’s Left</h1>
-      <p>设定救援规则，遇到异常时把剩余代币转进保险箱。</p>
+      <p class="eyebrow">WALLET GUARD</p>
+      <h1>Wallet protection</h1>
+      <p>Choose what to protect and where to send it. Reactive watches the wallet and triggers the rescue.</p>
       <div class="actions">
-        <button id="connect">连接测试钱包</button>
-        <button id="demo" class="secondary">查看测试网案例</button>
+        <button id="connect">Connect wallet</button>
+        <button id="demo" class="secondary">Load example wallet</button>
         <span id="account" class="muted"></span>
       </div>
       <p id="message" role="status" aria-live="polite"></p>
     </div>
     <div class="case">
-      <p class="case-title">On-chain rescue · 测试网已验证</p>
+      <p class="case-title"><span></span> VERIFIED TESTNET RESCUE</p>
       <div class="case-metrics">
-        <div><span>模拟转出 · Outflow</span><strong>300 <small>PRAC</small></strong></div>
-        <div class="rescued"><span>进入保险箱 · Rescued</span><strong>700 <small>PRAC</small></strong></div>
+        <div><span>Simulated outflow</span><strong>300 <small>PRAC</small></strong></div>
+        <div class="rescued"><span>Moved to vault</span><strong>700 <small>PRAC</small></strong></div>
       </div>
-      <ol class="route" aria-label="链上交易回执">
-        <li><a href="https://sepolia.etherscan.io/tx/0xb8af89014f5e2992372ebd70773fc8e532f429b619eac0d480b66ccd5a457d4b" target="_blank" rel="noopener">Sepolia 转出</a></li>
-        <li><a href="https://lasna.reactscan.net/tx/0x5acaa05b1ad5c6c8cb7afe6ee44492f0a8a7175e7116451ae30ae73ec26d8265" target="_blank" rel="noopener">Lasna 触发</a></li>
-        <li><a href="https://sepolia.etherscan.io/tx/0x5818a4a4cca64b426d87148d61180298198f5e217f890fbe45e19d971be59d46" target="_blank" rel="noopener">Sepolia 到账</a></li>
+      <ol class="route" aria-label="On-chain receipts">
+        <li><a href="https://sepolia.etherscan.io/tx/0xb8af89014f5e2992372ebd70773fc8e532f429b619eac0d480b66ccd5a457d4b" target="_blank" rel="noopener">Sepolia outflow</a></li>
+        <li><a href="https://lasna.reactscan.net/tx/0x5acaa05b1ad5c6c8cb7afe6ee44492f0a8a7175e7116451ae30ae73ec26d8265" target="_blank" rel="noopener">Lasna trigger</a></li>
+        <li><a href="https://sepolia.etherscan.io/tx/0x5818a4a4cca64b426d87148d61180298198f5e217f890fbe45e19d971be59d46" target="_blank" rel="noopener">Vault receipt</a></li>
       </ol>
     </div>
   </header>
   <section id="setup">
-    <h2>启用保护</h2>
-    <p class="muted">使用自己的测试钱包和 Sepolia 测试代币。需要 Sepolia ETH 和 lREACT，钱包将逐笔显示费用与签名确认。</p>
+    <h2>Set up protection</h2>
+    <p class="muted">Use a test wallet with Sepolia ETH and lREACT. Your wallet confirms each setup step.</p>
     <form id="settings">
-      <label>Sepolia 测试代币地址 <input name="token" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
-      <label>保险箱地址 <input name="vault" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
-      <label>转出触发门槛（达到即触发） <input name="threshold" required inputmode="decimal" value="100"></label>
-      <label>救援额度上限 <input name="cap" required inputmode="decimal" value="1000"></label>
-      <label>授权方式
+      <label>Sepolia token address <input name="token" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
+      <label>Vault address <input name="vault" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
+      <label>Transfer threshold <input name="threshold" required inputmode="decimal" value="100"></label>
+      <label>Rescue cap <input name="cap" required inputmode="decimal" value="1000"></label>
+      <label>Approval method
         <select name="authorization" id="authorization">
-          <option value="permit2" selected>Permit2 · 限额和到期时间</option>
-          <option value="direct">ERC-20 直接限额授权</option>
+          <option value="permit2" selected>Permit2 · Amount and expiry</option>
+          <option value="direct">Direct ERC-20 allowance</option>
         </select>
       </label>
-      <label id="approval-days">Permit2 授权期限
+      <label id="approval-days">Permit2 duration
         <select name="approvalDays">
-          <option value="1">1 天</option><option value="7" selected>7 天</option><option value="30">30 天</option><option value="365">365 天</option>
+          <option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option><option value="365">365 days</option>
         </select>
       </label>
-      <label>最多救援次数
+      <label>Maximum rescues
         <select name="limit">
-          <option value="1">1 次</option><option value="2">2 次</option><option value="3" selected>3 次</option>
-          <option value="4">4 次</option><option value="5">5 次</option>
+          <option value="1">1 rescue</option><option value="2">2 rescues</option><option value="3" selected>3 rescues</option>
+          <option value="4">4 rescues</option><option value="5">5 rescues</option>
         </select>
       </label>
-      <div class="actions"><button id="prepare" type="submit" disabled>检查配置</button></div>
+      <div class="actions"><button id="prepare" type="submit" disabled>Review setup</button></div>
     </form>
     <div id="deployment" hidden>
       <p id="rule"></p>
       <ol id="steps" class="muted"></ol>
       <div class="actions">
         <button id="next"></button>
-        <button id="change" class="secondary">修改配置</button>
+        <button id="change" class="secondary">Edit setup</button>
       </div>
     </div>
   </section>
   <section id="protection">
-    <div class="actions panel-head"><h2>保护状态</h2><button id="refresh" class="secondary" disabled>刷新链上状态</button></div>
-    <dl id="status"><div><dt>当前状态</dt><dd>选择测试网案例或启用一份新保护。</dd></div></dl>
+    <div class="actions panel-head"><h2>Protection status</h2><button id="refresh" class="secondary" disabled>Refresh</button></div>
+    <dl id="status"><div><dt>Status</dt><dd>Load the example wallet or set up your own protection.</dd></div></dl>
     <div class="actions">
-      <button id="pause" class="secondary" hidden>暂停保护</button>
-      <button id="mode" class="secondary" hidden>切换为仅提醒</button>
+      <button id="pause" class="secondary" hidden>Pause protection</button>
+      <button id="mode" class="secondary" hidden>Switch to alert only</button>
     </div>
-    <p id="pause-note" class="muted" hidden>暂停确认后，新的事件会跳过。已发出的救援请求仍可能执行。</p>
-    <p id="mode-note" class="muted" hidden>仅提醒会在 Lasna 记录符合规则的转出。刷新下方记录即可查看。切换模式需要钱包签名。</p>
+    <p id="pause-note" class="muted" hidden>Pausing applies to new events. Any pending rescue can still complete.</p>
+    <p id="mode-note" class="muted" hidden>Alert-only mode records matching transfers on Lasna. Confirm the change in your wallet.</p>
   </section>
   <section id="approval-alert" aria-labelledby="approval-alert-title">
-    <h2 id="approval-alert-title">授权风险提醒</h2>
-    <p class="alert-summary"><strong>测试网示例 · 授权 150 PRAC，超过 100 PRAC 上限</strong></p>
-    <p>Sepolia 授权上链后，Reactive 在 Lasna 记录了一条超额提醒。测试代币余额保持原样。</p>
-    <p>如果你收到一条意料之外的授权提醒，请在钱包里核对授权对象，并撤销这笔授权。</p>
+    <h2 id="approval-alert-title">Approval alerts</h2>
+    <p class="alert-summary"><strong>150 PRAC approval exceeded a 100 PRAC cap</strong></p>
+    <p>Reactive flagged this approval on Lasna and left the token balance intact.</p>
+    <p>Review unexpected approvals in your wallet.</p>
     <div class="actions">
-      <a href="https://sepolia.etherscan.io/tx/0xb9afd06dc55e73d2320ffac88b2850f94de2e30285ccc4116e5f7aebe041d0ff" target="_blank" rel="noopener">查看 Sepolia 授权</a>
-      <a href="https://lasna.reactscan.net/tx/0x28644ce6f2e6961269c52cce5d31bea8fc1856f646f5279489b46fba7ec7b168" target="_blank" rel="noopener">查看 Lasna 风险记录</a>
+      <a href="https://sepolia.etherscan.io/tx/0xb9afd06dc55e73d2320ffac88b2850f94de2e30285ccc4116e5f7aebe041d0ff" target="_blank" rel="noopener">View approval</a>
+      <a href="https://lasna.reactscan.net/tx/0x28644ce6f2e6961269c52cce5d31bea8fc1856f646f5279489b46fba7ec7b168" target="_blank" rel="noopener">View alert</a>
     </div>
     <details>
-      <summary>接收自己监控的提醒</summary>
-      <p>填入已部署的 Lasna 授权监控合约地址。网页打开时会检查新提醒。</p>
+      <summary>Watch your own approvals</summary>
+      <p>Enter your Lasna monitor address to see new alerts while this page is open.</p>
       <form id="approval-watch-form">
-        <label>Lasna 授权监控合约 <input id="approval-watch-address" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
-        <div class="actions"><button id="approval-watch-start">开始查看</button></div>
+        <label>Lasna monitor address <input id="approval-watch-address" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
+        <div class="actions"><button id="approval-watch-start">Start monitoring</button></div>
       </form>
       <p id="approval-watch-status" role="status" aria-live="polite"></p>
-      <button id="approval-watch-notify" class="secondary" type="button" hidden>开启桌面通知</button>
-      <ul id="approval-watch-history" aria-label="最新授权风险" aria-live="polite"></ul>
+      <button id="approval-watch-notify" class="secondary" type="button" hidden>Enable desktop notifications</button>
+      <ul id="approval-watch-history" aria-label="Recent approval alerts" aria-live="polite"></ul>
     </details>
   </section>
   <section id="history-panel">
-    <h2>风险与救援记录</h2>
-    <p id="history-note" class="muted">读取 Lasna 风险事件和 Sepolia 救援结果。</p>
+    <h2>Rescue activity</h2>
+    <p id="history-note" class="muted">Review risk events on Lasna and rescue receipts on Sepolia.</p>
     <ul id="history"></ul>
   </section>
   <section id="trusted" hidden>
-    <h2>常用收款地址</h2>
-    <p class="muted">转到这些地址会跳过自动救援。只添加你确认过的地址。</p>
+    <h2>Trusted recipients</h2>
+    <p class="muted">Transfers to addresses you trust skip automatic rescue.</p>
     <form id="trusted-form">
-      <label>收款地址 <input name="recipient" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
+      <label>Recipient address <input name="recipient" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
       <div class="actions">
-        <button type="submit">查链上状态</button>
-        <button id="add-trusted" type="button" disabled>设为可信</button>
-        <button id="remove-trusted" class="secondary" type="button" disabled>移除</button>
+        <button type="submit">Check address</button>
+        <button id="add-trusted" type="button" disabled>Trust address</button>
+        <button id="remove-trusted" class="secondary" type="button" disabled>Remove</button>
       </div>
     </form>
     <p id="trusted-result" role="status" aria-live="polite"></p>
   </section>
   <section id="approval-rescue" hidden>
-    <h2>超额授权自动救援</h2>
-    <p>默认关闭。启用后，高于门槛的普通 ERC-20 授权可触发自动救援。转出和授权共用剩余救援次数与额度。</p>
+    <h2>Rescue on oversized approvals</h2>
+    <p>Turn on rescue when an ERC-20 approval exceeds your threshold. Both triggers share your rescue cap and count.</p>
     <form id="approval-rescue-form">
-      <label>授权风险门槛 <input name="approval-threshold" value="100" inputmode="decimal" required></label>
-      <label>可信授权对象（选填） <input name="trusted-spender" pattern="0x[0-9a-fA-F]{40}" spellcheck="false" placeholder="0x…"></label>
+      <label>Approval threshold <input name="approval-threshold" value="100" inputmode="decimal" required></label>
+      <label>Trusted spender (optional) <input name="trusted-spender" pattern="0x[0-9a-fA-F]{40}" spellcheck="false" placeholder="0x…"></label>
       <div class="actions">
-        <button id="approval-rescue-enable" type="submit">确认开启或更新规则</button>
-        <button id="approval-rescue-disable" class="secondary" type="button">关闭授权触发</button>
+        <button id="approval-rescue-enable" type="submit">Enable or update rule</button>
+        <button id="approval-rescue-disable" class="secondary" type="button">Disable approval rescue</button>
       </div>
     </form>
     <p id="approval-rescue-state" role="status" aria-live="polite"></p>

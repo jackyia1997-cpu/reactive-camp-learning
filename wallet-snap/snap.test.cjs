@@ -36,12 +36,12 @@ test("one token for an unfamiliar spender shows the actual spender and reason", 
   assert.equal(result.severity, "critical");
   assert.match(lines(result), /1 PRAC/);
   assert.match(lines(result), /0x000000000000000000000000000000000000beef/);
-  assert.match(lines(result), /未列入你的可信应用/);
+  assert.match(lines(result), /outside your trusted list/);
 });
 
 test("trusted spender still warns on an over-cap or unlimited approval", async () => {
-  assert.match(lines(await grant(known, 150n * prac)), /100 PRAC 上限/);
-  assert.match(lines(await grant(known, 2n ** 256n - 1n)), /请求无限额度/);
+  assert.match(lines(await grant(known, 150n * prac)), /100 PRAC/);
+  assert.match(lines(await grant(known, 2n ** 256n - 1n)), /Requests unlimited allowance/);
   assert.equal(await grant(known, 150n * prac, "eip155:1"), null);
 });
 
@@ -69,12 +69,12 @@ test("Permit2 PermitSingle warns before signing and exposes amount and expiry", 
   const result = await onSignature(permitSignal());
   assert.equal(result.severity, "critical");
   assert.match(lines(result), /150 PRAC/);
-  assert.match(lines(result), /授权到期/);
+  assert.match(lines(result), /Expires/);
   assert.equal(await onSignature(permitSignal({ domain: { chainId: 1, verifyingContract: permit2 } })), null);
 });
 
 test("unsupported Permit2 signature structures ask for review", async () => {
-  assert.match(lines(await onSignature(permitSignal({ primaryType: "PermitBatch" }))), /人工核对/);
+  assert.match(lines(await onSignature(permitSignal({ primaryType: "PermitBatch" }))), /manually/);
 });
 
 test("Permit2 on-chain approval warns for over-limit spending", async () => {
@@ -86,10 +86,10 @@ test("Permit2 on-chain approval warns for over-limit spending", async () => {
 test("rule changes require local origin and wallet confirmation", async () => {
   const params = { token, symbol: "PRAC", decimals: 18, cap: "1", trusted: known };
   const request = { method: "setRule", params };
-  await assert.rejects(onRpcRequest({ origin: "https://example.com", request }), /本机/);
+  await assert.rejects(onRpcRequest({ origin: "https://example.com", request }), /local/);
   assert.equal(await onRpcRequest({ origin, request }), false);
   assert.equal(await grant(known, 2n * prac), null);
   decision = true;
   assert.equal(await onRpcRequest({ origin, request }), true);
-  assert.match(lines(await grant(known, 2n * prac)), /1 PRAC 上限/);
+  assert.match(lines(await grant(known, 2n * prac)), /1 PRAC/);
 });

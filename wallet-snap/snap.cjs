@@ -25,11 +25,11 @@ const uiHeading = value => ({ type: "heading", value });
 const uiPanel = children => ({ type: "panel", children });
 
 function parseCap(value, decimals) {
-  if (typeof value !== "string" || !/^\d{1,78}(\.\d{1,36})?$/.test(value)) throw Error("请输入有效金额");
+  if (typeof value !== "string" || !/^\d{1,78}(\.\d{1,36})?$/.test(value)) throw Error("Enter a valid amount.");
   const [whole, fraction = ""] = value.split(".");
-  if (fraction.length > decimals) throw Error("金额精度超过代币精度");
+  if (fraction.length > decimals) throw Error("Amount exceeds the token's decimal precision.");
   const amount = uint(whole + fraction.padEnd(decimals, "0"), MAX_ERC20);
-  if (amount === null || amount === MAX_ERC20) throw Error("请输入有限额度");
+  if (amount === null || amount === MAX_ERC20) throw Error("Enter a finite allowance.");
   return amount;
 }
 
@@ -43,9 +43,9 @@ function units(amount, decimals) {
 function validateRule(input) {
   const token = address(input?.token), trusted = address(input?.trusted);
   const { symbol, decimals, cap } = input ?? {};
-  if (!token || token === ZERO || !trusted || trusted === ZERO) throw Error("请填写代币和可信应用的地址");
-  if (typeof symbol !== "string" || !/^[A-Za-z0-9]{1,12}$/.test(symbol)) throw Error("请填写有效代币简称");
-  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) throw Error("请填写有效代币精度");
+  if (!token || token === ZERO || !trusted || trusted === ZERO) throw Error("Enter the token and trusted app addresses.");
+  if (typeof symbol !== "string" || !/^[A-Za-z0-9]{1,12}$/.test(symbol)) throw Error("Enter a valid token symbol.");
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) throw Error("Enter valid token decimals.");
   parseCap(cap, decimals);
   return { token, symbol, decimals, cap, trusted };
 }
@@ -59,21 +59,21 @@ function inspectGrant(rule, spender, amount, max, expiration) {
   if (amount === 0n) return null;
   const cap = parseCap(rule.cap, rule.decimals);
   const reasons = [];
-  if (amount === max) reasons.push("请求无限额度");
-  else if (amount > cap) reasons.push("超出你设置的 " + rule.cap + " " + rule.symbol + " 上限");
-  if (spender !== rule.trusted) reasons.push("对象未列入你的可信应用");
+  if (amount === max) reasons.push("Requests unlimited allowance");
+  else if (amount > cap) reasons.push("Above your cap of " + rule.cap + " " + rule.symbol + "");
+  if (spender !== rule.trusted) reasons.push("Spender is outside your trusted list");
   if (!reasons.length) return null;
 
   return {
     content: uiPanel([
-      uiHeading("高风险授权"),
-      uiText("代币：" + rule.symbol + "（" + rule.token + "）"),
-      uiText("获得权限的合约：" + spender),
-      uiText(amount === max ? "额度：无限" : "额度：" + units(amount, rule.decimals) + " " + rule.symbol),
-      ...(expiration === undefined ? [] : [uiText("授权到期：" + (expiration === 0n
-        ? "设置授权时所在区块的时间" : new Date(Number(expiration) * 1000).toISOString()))]),
-      uiText("原因：" + reasons.join("，")),
-      uiText("请先取消，核对应用地址和额度后再决定。")
+      uiHeading("Risky approval"),
+      uiText("Token: " + rule.symbol + " (" + rule.token + ")"),
+      uiText("Spender: " + spender),
+      uiText(amount === max ? "Allowance: Unlimited" : "Allowance: " + units(amount, rule.decimals) + " " + rule.symbol),
+      ...(expiration === undefined ? [] : [uiText("Expires: " + (expiration === 0n
+        ? "Time of the approval block" : new Date(Number(expiration) * 1000).toISOString()))]),
+      uiText("Why this was flagged: " + reasons.join("; ")),
+      uiText("Cancel and review the spender and allowance before approving.")
     ]),
     severity: "critical"
   };
@@ -81,8 +81,8 @@ function inspectGrant(rule, spender, amount, max, expiration) {
 
 function unrecognizedPermit2() {
   return {
-    content: uiPanel([uiHeading("请核对 Permit2 签名"),
-      uiText("这条签名的授权范围需要人工核对。请先取消，再检查请求方和额度。")]),
+    content: uiPanel([uiHeading("Review Permit2 signature"),
+      uiText("Review this signature manually. Cancel and check the spender and allowance.")]),
     severity: "critical"
   };
 }
@@ -153,17 +153,17 @@ async function onSignature({ signature, chainId }) {
 }
 
 async function onRpcRequest({ origin, request }) {
-  if (origin !== CONFIG_ORIGIN && origin !== CONFIG_ORIGIN_LOCAL) throw Error("仅本机设置页可修改授权规则");
+  if (origin !== CONFIG_ORIGIN && origin !== CONFIG_ORIGIN_LOCAL) throw Error("Only the local settings page can change the rule.");
   if (request.method === "getRule") return savedRule();
-  if (request.method !== "setRule") throw Error("未知方法");
+  if (request.method !== "setRule") throw Error("Unknown method");
   const rule = validateRule(request.params);
   const current = await savedRule();
   const approved = await snap.request({ method: "snap_dialog", params: {
     type: "confirmation", content: uiPanel([
-      uiHeading("更改签名前提醒规则"),
-      uiText("范围：Sepolia，" + rule.symbol + "（" + rule.token + "）"),
-      uiText("额度上限：" + current.cap + " → " + rule.cap + " " + rule.symbol),
-      uiText("新的可信应用：" + rule.trusted)
+      uiHeading("Update approval warning rule"),
+      uiText("Scope: Sepolia · " + rule.symbol + " (" + rule.token + ")"),
+      uiText("Approval cap: " + current.cap + " → " + rule.cap + " " + rule.symbol),
+      uiText("New trusted app: " + rule.trusted)
     ])
   } });
   if (approved !== true) return false;
