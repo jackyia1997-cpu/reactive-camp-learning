@@ -1,4 +1,4 @@
-# 亡羊补牢 v1.1
+# 亡羊补牢 v1.2
 
 一笔异常转账已经发生，钱包里剩下的币怎么办？
 
@@ -7,6 +7,12 @@
 我们用 1,000 个 PRAC 练习币跑了一次。模拟转出 300 个后，剩下的 **700 个进了保险箱**。[查看到账交易](https://sepolia.etherscan.io/tx/0x20aef9bf111b42f42ec9bac0daa9d5af79cf6ed008773dd3b90ba1318b51854e)
 
 Reactive Builder Camp 项目，赛道 2「Set It and Forget It」。
+
+## v1.2 授权上链先提醒
+
+新增 `ApprovalMonitor`。它在 Lasna 监听指定钱包、指定 ERC-20 的 `Approval` 事件，发现超过配置上限或无限授权时记录 `ApprovalAlert`。提醒阶段保留原有的代币余额，异常转出救援仍由现有守护合约处理。
+
+2026 年 12 月 3 日测试网实测，Sepolia 授权 150 PRAC，超过 100 PRAC 门槛，Lasna 记录了一条风险提醒。两条链的回执都显示北京时间 20:28:36，比较精度为秒。 [Sepolia 授权](https://sepolia.etherscan.io/tx/0xb9afd06dc55e73d2320ffac88b2850f94de2e30285ccc4116e5f7aebe041d0ff) · [Lasna 提醒](https://lasna.reactscan.net/tx/0x28644ce6f2e6961269c52cce5d31bea8fc1856f646f5279489b46fba7ec7b168) · [部署与测试说明](notes/approval-monitor.md)
 
 ## 一次救援怎么发生
 
