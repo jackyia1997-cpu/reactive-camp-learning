@@ -19,7 +19,7 @@ export const erc20 = { decimals: "313ce567", approve: "095ea7b3", allowance: "dd
 export const permit2 = {
   address: "0x000000000022d473030f116ddee9f6b43ac78ba3",
   approve: "87517c45", allowance: "927da105",
-  durations: [1, 7, 30]
+  durations: [1, 7, 30, 365]
 };
 export const failureTopic = "0xc8313f695443128e273f1edfcec40b94b7deea8dfbeafd0043290d6601d999db";
 export const isAddress = value => typeof value === "string" && /^0x[0-9a-f]{40}$/i.test(value);

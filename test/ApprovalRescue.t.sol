@@ -146,4 +146,41 @@ contract ApprovalRescueTest is Test {
         assertEq(token.balanceOf(vault), 1_000 ether);
         assertEq(token.balanceOf(spender), 0);
     }
+
+    function test_oneYearPermit2RescuesRestWhenTransferMeetsThreshold() public {
+        bytes memory runtime = vm.envOr("PERMIT2_RUNTIME", bytes(""));
+        vm.skip(runtime.length == 0, "Provide Sepolia Permit2 runtime to verify the integration");
+        vm.chainId(SEPOLIA);
+        vm.etch(PERMIT2, runtime);
+        vm.prank(wallet);
+        token = new PracticeToken(10_000 ether);
+        guard = new GuardReactive{value: 1 ether}(SEPOLIA, address(token), wallet, vault, SEPOLIA, 100 ether, 1);
+        guardian = new Permit2RescueGuardian{value: 0.1 ether}(
+            IPayable(payable(address(proxy))), address(guard), address(token), wallet, vault, 10_000 ether, 10_000 ether
+        );
+        guard.setGuardian(address(guardian));
+        uint48 expires = uint48(block.timestamp + 365 days);
+        vm.startPrank(wallet);
+        token.approve(PERMIT2, 10_000 ether);
+        IPermit2Config(PERMIT2).approve(address(token), address(guardian), 10_000 ether, expires);
+        vm.stopPrank();
+
+        vm.warp(expires - 1);
+        vm.prank(wallet);
+        token.transfer(spender, 100 ether);
+        IReactive.LogRecord memory outflow;
+        outflow.chainId = SEPOLIA;
+        outflow.contractAddress = address(token);
+        outflow.topic0 = guard.TRANSFER_TOPIC_0();
+        outflow.topic1 = uint256(uint160(wallet));
+        outflow.topic2 = uint256(uint160(spender));
+        outflow.data = abi.encode(100 ether);
+        outflow.opCode = 3;
+        outflow.txHash = 12;
+        _react(outflow);
+        assertTrue(_deliver());
+        assertEq(token.balanceOf(vault), 9_900 ether);
+        assertEq(token.balanceOf(spender), 100 ether);
+        assertEq(token.balanceOf(wallet), 0);
+    }
 }
