@@ -28,6 +28,9 @@
   #message { min-height: 1.6em; margin: .8rem 0 0; overflow-wrap: anywhere; }
   #history { padding-left: 20px; }
   #history li { margin: .45rem 0; }
+  #approval-alert { border-color: #a68144; background: #26271f; }
+  #approval-alert .alert-summary { color: #f5d48c; font-size: 1.15rem; margin: 0 0 .45rem; }
+  #approval-alert a { color: #f5d48c; }
   @media(max-width:600px) { form, dl { grid-template-columns: 1fr; } }
 </style>
 <main>
@@ -42,6 +45,27 @@
     </div>
     <p id="message" role="status" aria-live="polite"></p>
   </header>
+  <section id="approval-alert" aria-labelledby="approval-alert-title">
+    <h2 id="approval-alert-title">授权风险提醒</h2>
+    <p class="alert-summary"><strong>测试网示例 · 授权 150 PRAC，超过 100 PRAC 上限</strong></p>
+    <p>Sepolia 授权上链后，Reactive 在 Lasna 记录了一条超额提醒。测试代币余额保持原样。</p>
+    <p>如果你收到一条意料之外的授权提醒，请在钱包里核对授权对象，并撤销这笔授权。</p>
+    <div class="actions">
+      <a href="https://sepolia.etherscan.io/tx/0xb9afd06dc55e73d2320ffac88b2850f94de2e30285ccc4116e5f7aebe041d0ff" target="_blank" rel="noopener">查看 Sepolia 授权</a>
+      <a href="https://lasna.reactscan.net/tx/0x28644ce6f2e6961269c52cce5d31bea8fc1856f646f5279489b46fba7ec7b168" target="_blank" rel="noopener">查看 Lasna 风险记录</a>
+    </div>
+    <details>
+      <summary>接收自己监控的提醒</summary>
+      <p>填入已部署的 Lasna 授权监控合约地址。网页打开时会检查新提醒。</p>
+      <form id="approval-watch-form">
+        <label>Lasna 授权监控合约 <input id="approval-watch-address" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
+        <div class="actions"><button id="approval-watch-start">开始查看</button></div>
+      </form>
+      <p id="approval-watch-status" role="status" aria-live="polite"></p>
+      <button id="approval-watch-notify" class="secondary" type="button" hidden>开启桌面通知</button>
+      <ul id="approval-watch-history" aria-label="最新授权风险" aria-live="polite"></ul>
+    </details>
+  </section>
   <section id="setup">
     <h2>启用保护</h2>
     <p class="muted">使用自己的测试钱包和 Sepolia 测试代币。需要 Sepolia ETH 和 lREACT，钱包将逐笔显示费用与签名确认。</p>
@@ -108,4 +132,5 @@
   </section>
 </main>
 <script type="module" src="/app.mjs"></script>
+<script type="module" src="/approval-alert.mjs"></script>
 </html>

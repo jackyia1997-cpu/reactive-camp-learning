@@ -10,6 +10,7 @@ const endpoints = {
 const assets = {
   "/": ["index.html", "text/html"],
   "/app.mjs": ["app.mjs", "text/javascript"],
+  "/approval-alert.mjs": ["approval-alert.mjs", "text/javascript"],
   "/chain.mjs": ["chain.mjs", "text/javascript"],
   "/contracts.json": ["contracts.json", "application/json"]
 };
