@@ -54,7 +54,16 @@ bash go.sh setup      # 下载依赖 + forge test
 
 测试网页支持 Permit2 限额授权。创建保护时可选择 1、7 或 30 天，到期后，救援合约会跳过转账。用户可从网页读回剩余额度和到期时间。Reactive 负责监听事件、按规则判断和发起回调，Sepolia 上的救援合约用 Permit2 将剩余且有效授权的代币转到预设保险箱。 [Permit2 救援合约](src/rescue/Permit2RescueGuardian.sol)
 
-已用 Sepolia 上的 Permit2 合约代码在 Foundry 本地验证限额、到期和重复回调。网页也已通过模拟钱包的签名顺序及到期显示测试。下方 700 PRAC 实测回执来自 ERC-20 直接授权版本，Permit2 的测试网回执待补。
+2026 年 12 月 3 日，Permit2 版跑通 Sepolia → Lasna → Sepolia。钱包授权最多 700 PRAC，有效期 7 天。模拟转出 300 PRAC 后，Reactive 发出救援请求，剩余 700 PRAC 到达预设保险箱。
+
+| 步骤 | 测试网回执 |
+|---|---|
+| Permit2 设置限额和期限 | [Sepolia 授权](https://sepolia.etherscan.io/tx/0x0fc3e4c0879f0bc670a846288b1fdb11a579d465bdc14d2d741cbfc68a382891) |
+| 模拟转出 300 PRAC | [Sepolia 源交易](https://sepolia.etherscan.io/tx/0xb8af89014f5e2992372ebd70773fc8e532f429b619eac0d480b66ccd5a457d4b) |
+| Reactive 检查规则并发出救援请求 | [Lasna 交易](https://lasna.reactscan.net/tx/0x5acaa05b1ad5c6c8cb7afe6ee44492f0a8a7175e7116451ae30ae73ec26d8265) |
+| 保险箱收到剩余 700 PRAC | [Sepolia 到账](https://sepolia.etherscan.io/tx/0x5818a4a4cca64b426d87148d61180298198f5e217f890fbe45e19d971be59d46) |
+
+本次从源交易到保险箱到账，区块时间戳相差 12 秒。网页签名流程通过模拟钱包测试，本次实网交易通过 Foundry 签名。Foundry 本地还覆盖授权到期和重复回调。
 
 ### 在本机打开测试网页
 
@@ -72,7 +81,7 @@ bash go.sh proof     # 打印所有合约地址和交易链接
 
 脚本会依次部署、把地址记进 `deployments.env`（只有公开地址），并等链上出现 Lasna 的 react 交易和 Sepolia 的回调交易，最后生成 `PROOF.md`。
 
-## 链上证据
+## 初版直接授权的链上证据
 
 测试网救援已跑通。Sepolia 模拟转出 300 PRAC 后，Lasna 发出救援请求，Sepolia 回调把仍在钱包里的 700 PRAC 转入预设保险箱。
 
