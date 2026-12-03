@@ -50,7 +50,11 @@ bash go.sh setup      # 下载依赖 + forge test
 
 测试网上，我们把救援次数设为两次。向可信地址转出 150 PRAC 时，Lasna 跳过了救援。随后两笔符合规则的转出各救回 100 PRAC，第二次救援请求发出后，Lasna 自动取消订阅。 [白名单设置](https://lasna.reactscan.net/tx/0x3962421a9d32ee53acbf9db416ba4c1672735549eae5a615d3113c28512f63a1) · [跳过救援](https://lasna.reactscan.net/tx/0x78beec3befdbe1a6ce07496548576e78b969e05126138f46ff06d40348c0295a) · [第一次救援](https://sepolia.etherscan.io/tx/0x572b8b49d5167210938095dd61093fc3e47fd35e61bd5cd66fbb5cf7cf467646) · [第二次触发及退订](https://lasna.reactscan.net/tx/0x7cb6da10a5851628be345ae4af153660ef33f85dcc1dbf680f9e60a87c874521)
 
-网页的新钱包全流程和仅提醒模式目前处于本地验证阶段。代币授权使用 ERC-20 `approve`。Permit2 是待评估的授权方案。
+### Permit2 授权
+
+测试网页支持 Permit2 限额授权。创建保护时可选择 1、7 或 30 天，到期后，救援合约会跳过转账。用户可从网页读回剩余额度和到期时间。Reactive 负责监听事件、按规则判断和发起回调，Sepolia 上的救援合约用 Permit2 将剩余且有效授权的代币转到预设保险箱。 [Permit2 救援合约](src/rescue/Permit2RescueGuardian.sol)
+
+已用 Sepolia 上的 Permit2 合约代码在 Foundry 本地验证限额、到期和重复回调。网页也已通过模拟钱包的签名顺序及到期显示测试。下方 700 PRAC 实测回执来自 ERC-20 直接授权版本，Permit2 的测试网回执待补。
 
 ### 在本机打开测试网页
 

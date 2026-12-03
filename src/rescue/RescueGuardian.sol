@@ -58,7 +58,7 @@ contract RescueGuardian is AbstractCallback {
         }
         handled[key] = true;
 
-        uint256 amount = _min(TOKEN.balanceOf(PROTECTED), TOKEN.allowance(PROTECTED, address(this)));
+        uint256 amount = _min(TOKEN.balanceOf(PROTECTED), _spendableAllowance());
         amount = _min(amount, MAX_PER_RESCUE);
         amount = _min(amount, MAX_TOTAL - totalRescued);
         if (amount == 0) {
@@ -69,6 +69,14 @@ contract RescueGuardian is AbstractCallback {
         totalRescued += amount;
         rescueCount += 1;
         emit Rescued(originTxHash_, logIndex_, amount, totalRescued);
+        _transferToSafe(amount);
+    }
+
+    function _spendableAllowance() internal view virtual returns (uint256) {
+        return TOKEN.allowance(PROTECTED, address(this));
+    }
+
+    function _transferToSafe(uint256 amount) internal virtual {
         if (!TOKEN.transferFrom(PROTECTED, SAFE, amount)) revert TransferFromFailed();
     }
 

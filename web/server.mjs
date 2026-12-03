@@ -13,7 +13,7 @@ const assets = {
   "/chain.mjs": ["chain.mjs", "text/javascript"],
   "/contracts.json": ["contracts.json", "application/json"]
 };
-const permitted = new Set(["eth_call", "eth_getCode", "eth_getLogs", "eth_blockNumber", "eth_getTransactionReceipt"]);
+const permitted = new Set(["eth_call", "eth_getCode", "eth_getLogs", "eth_blockNumber", "eth_getBlockByNumber", "eth_getTransactionReceipt"]);
 
 createServer(async (request, response) => {
   try {

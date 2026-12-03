@@ -50,6 +50,17 @@
       <label>保险箱地址 <input name="vault" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
       <label>单笔触发门槛 <input name="threshold" required inputmode="decimal" value="100"></label>
       <label>最高授权额度 <input name="cap" required inputmode="decimal" value="1000"></label>
+      <label>授权方式
+        <select name="authorization" id="authorization">
+          <option value="permit2" selected>Permit2 · 限额和到期时间</option>
+          <option value="direct">ERC-20 直接限额授权</option>
+        </select>
+      </label>
+      <label id="approval-days">Permit2 授权期限
+        <select name="approvalDays">
+          <option value="1">1 天</option><option value="7" selected>7 天</option><option value="30">30 天</option>
+        </select>
+      </label>
       <label>最多救援次数
         <select name="limit">
           <option value="1">1 次</option><option value="2">2 次</option><option value="3" selected>3 次</option>

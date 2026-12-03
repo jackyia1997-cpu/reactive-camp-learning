@@ -16,6 +16,11 @@ export const demo = {
   guardToBlock: "0x8f00ff"
 };
 export const erc20 = { decimals: "313ce567", approve: "095ea7b3", allowance: "dd62ed3e", balance: "70a08231" };
+export const permit2 = {
+  address: "0x000000000022d473030f116ddee9f6b43ac78ba3",
+  approve: "87517c45", allowance: "927da105",
+  durations: [1, 7, 30]
+};
 export const failureTopic = "0xc8313f695443128e273f1edfcec40b94b7deea8dfbeafd0043290d6601d999db";
 export const isAddress = value => typeof value === "string" && /^0x[0-9a-f]{40}$/i.test(value);
 export const word = value => (typeof value === "string" && /^0x[0-9a-f]+$/i.test(value)
@@ -50,11 +55,16 @@ export function plan(config, artifacts) {
     || wallet.toLowerCase() === vault.toLowerCase()) throw Error("请填写有效且不同的钱包和保险箱地址");
   const threshold = parseUnits(config.threshold, decimals);
   const cap = parseUnits(config.cap, decimals);
+  const usesPermit2 = config.authorization === "permit2";
+  if (usesPermit2 && (cap >= 2n ** 160n - 1n || !permit2.durations.includes(Number(config.approvalDays)))) {
+    throw Error("请选择有效的 Permit2 授权额度和期限");
+  }
   const limit = Number(config.limit ?? defaultRescueLimit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 5) throw Error("请选择 1 到 5 次救援");
   const guard = artifacts.GuardReactive;
-  const guardian = artifacts.RescueGuardian;
-  return [
+  const guardian = usesPermit2 ? artifacts.Permit2RescueGuardian : artifacts.RescueGuardian;
+  if (!guardian) throw Error("当前页面缺少救援合约部署数据");
+  const steps = [
     { key: "guard", chain: "lasna", label: "部署守护合约 · 0.3 lREACT 起", transaction: () => ({
       data: guard.bytecode + [chains.sepolia.id, token, wallet, vault, chains.sepolia.id, threshold, limit].map(word).join(""),
       value: quantity(300000000000000000n)
@@ -65,9 +75,22 @@ export function plan(config, artifacts) {
     }) },
     { key: "binding", chain: "lasna", label: "绑定两份合约", transaction: state => ({
       to: state.guard, data: calldata(guard.methods["setGuardian(address)"], state.guardian)
-    }) },
-    { key: "approval", chain: "sepolia", label: "签署有限额度授权", transaction: state => ({
-      to: token, data: calldata(erc20.approve, state.guardian, cap)
     }) }
   ];
+  if (!usesPermit2) {
+    steps.push({ key: "approval", chain: "sepolia", label: "签署有限额度授权", transaction: state => ({
+      to: token, data: calldata(erc20.approve, state.guardian, cap)
+    }) });
+    return steps;
+  }
+  steps.push(
+    { key: "permit2Token", chain: "sepolia", label: "给 Permit2 授权该代币额度", transaction: () => ({
+      to: token, data: calldata(erc20.approve, permit2.address, cap)
+    }) },
+    { key: "approval", chain: "sepolia", label: "设定守护合约的授权额度和期限", transaction: (state, chainTime) => ({
+      to: permit2.address,
+      data: calldata(permit2.approve, token, state.guardian, cap, chainTime + BigInt(config.approvalDays) * 86400n)
+    }) }
+  );
+  return steps;
 }

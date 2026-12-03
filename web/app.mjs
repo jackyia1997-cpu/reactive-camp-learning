@@ -1,6 +1,6 @@
 import {
   chains, demo, erc20, failureTopic, proxy, zero, word, calldata, quantity,
-  addressOf, isAddress, chop, plan, parseUnits, units, defaultRescueLimit
+  addressOf, isAddress, chop, plan, parseUnits, units, defaultRescueLimit, permit2
 } from "./chain.mjs";
 
 const byId = id => document.getElementById(id);
@@ -30,6 +30,25 @@ async function rpc(chain, method, params = []) {
 const call = (chain, to, selector, ...args) => rpc(chain, "eth_call", [{ to, data: calldata(selector, ...args) }, "latest"]);
 const guard = (item, name) => call("lasna", item.guard, artifacts.GuardReactive.methods[name + "()"]);
 const guardian = (item, name) => call("sepolia", item.guardian, artifacts.RescueGuardian.methods[name + "()"]);
+const usesPermit2 = item => item.authorization === "permit2";
+const chainTime = async () => BigInt((await rpc("sepolia", "eth_getBlockByNumber", ["latest", false])).timestamp);
+const permit2TokenAllowance = item => call("sepolia", item.token, erc20.allowance, item.wallet, permit2.address);
+
+async function authorizationStatus(item) {
+  if (!usesPermit2(item)) {
+    const amount = await call("sepolia", item.token, erc20.allowance, item.wallet, item.guardian);
+    return { amount: BigInt(amount), expiration: 0n, expired: false };
+  }
+  const [data, tokenAllowance, now] = await Promise.all([
+    call("sepolia", permit2.address, permit2.allowance, item.wallet, item.token, item.guardian),
+    permit2TokenAllowance(item), chainTime()
+  ]);
+  const amount = BigInt("0x" + data.slice(2, 66));
+  const expiration = BigInt("0x" + data.slice(66, 130));
+  const expired = expiration !== 0n && now > expiration;
+  const tokenCap = BigInt(tokenAllowance);
+  return { amount: expired ? 0n : amount < tokenCap ? amount : tokenCap, expiration, expired };
+}
 const key = account => "wallet-guard:v1:" + account;
 const save = () => localStorage.setItem(key(wallet), JSON.stringify(state));
 const message = text => { byId("message").textContent = text; };
@@ -48,6 +67,7 @@ function renderSetup() {
   byId("connect").disabled = busy;
   byId("demo").disabled = busy;
   byId("account").textContent = wallet ? "已连接 " + chop(wallet) : "";
+  byId("approval-days").hidden = byId("authorization").value === "direct";
   if (!configured) return;
   const steps = plan(state, artifacts);
   byId("rule").textContent = "达到 " + state.threshold + " 时触发。救援只转往 " + state.vault +
@@ -56,7 +76,8 @@ function renderSetup() {
   byId("steps").replaceChildren(...steps.map(step => {
     const entry = document.createElement("li");
     const hash = state.transactions[step.key];
-    entry.textContent = step.label + (hash ? " · " + (state.pending?.hash === hash ? "等待确认" : "已确认") : "");
+    entry.textContent = step.label + (hash ? " · " + (state.pending?.hash === hash ? "等待确认" : "已确认")
+      : state.skipped?.[step.key] ? " · 已有足额授权" : "");
     if (hash) entry.append(" ", link(chains[step.chain].scan + "/tx/" + hash, "交易"));
     return entry;
   }));
@@ -132,15 +153,17 @@ async function receipt(chain, hash) {
 }
 
 async function checkBinding(item) {
-  const [bound, sender, targetProxy, token, account, vault, cap, totalCap] = await Promise.all([
+  const [bound, sender, targetProxy, token, account, vault, cap, totalCap, permitAddress] = await Promise.all([
     guard(item, "guardian"), guardian(item, "_CALLBACK_SENDER"), guardian(item, "_SERVICE_PROVIDER"),
     guardian(item, "TOKEN"), guardian(item, "PROTECTED"), guardian(item, "SAFE"),
-    guardian(item, "MAX_PER_RESCUE"), guardian(item, "MAX_TOTAL")
+    guardian(item, "MAX_PER_RESCUE"), guardian(item, "MAX_TOTAL"),
+    usesPermit2(item) ? call("sepolia", item.guardian, artifacts.Permit2RescueGuardian.methods["PERMIT2()"]) : null
   ]);
   return addressOf(bound) === item.guardian && addressOf(sender) === item.guard &&
     addressOf(targetProxy) === proxy && addressOf(token) === item.token && addressOf(account) === item.wallet &&
     addressOf(vault) === item.vault && BigInt(cap) === BigInt(totalCap) &&
-    (!item.cap || BigInt(totalCap) === parseUnits(item.cap, item.decimals));
+    (!item.cap || BigInt(totalCap) === parseUnits(item.cap, item.decimals)) &&
+    (!usesPermit2(item) || addressOf(permitAddress) === permit2.address);
 }
 
 function enterSetup() {
@@ -152,8 +175,26 @@ async function confirmStep() {
   enterSetup();
   const step = plan(state, artifacts)[state.step];
   if (!state.pending) {
-    if (step.key === "approval" && !(await checkBinding(state))) throw Error("链上绑定或收款地址与配置不一致");
-    const hash = await send(step.chain, step.transaction(state));
+    if (["approval", "permit2Token"].includes(step.key) && !(await checkBinding(state))) {
+      throw Error("链上绑定或收款地址与配置不一致");
+    }
+    if (step.key === "permit2Token" && BigInt(await permit2TokenAllowance(state)) >= parseUnits(state.cap, state.decimals)) {
+      state.skipped = { permit2Token: true };
+      state.step++;
+      save();
+      message("现有 Permit2 代币额度足够，请继续设置守护合约的限额和期限。");
+      return;
+    }
+    if (step.key === "approval" && usesPermit2(state) &&
+        BigInt(await permit2TokenAllowance(state)) < parseUnits(state.cap, state.decimals)) {
+      state.step--;
+      delete state.transactions.permit2Token;
+      delete state.skipped?.permit2Token;
+      save();
+      throw Error("请先恢复 Permit2 的代币额度，再设守护合约权限。");
+    }
+    const now = step.key === "approval" && usesPermit2(state) ? await chainTime() : null;
+    const hash = await send(step.chain, step.transaction(state, now));
     state.transactions[step.key] = hash;
     state.pending = { hash };
     save();
@@ -179,7 +220,7 @@ async function confirmStep() {
   state.step++;
   state.pending = null;
   save();
-  message(state.step === 4 ? "配置交易全部确认。正在检查链上授权。" : "交易已确认，可以继续下一步。");
+  message(state.step === plan(state, artifacts).length ? "配置交易全部确认。正在检查链上授权。" : "交易已确认，可以继续下一步。");
   await refresh();
 }
 
@@ -253,9 +294,9 @@ async function refresh() {
     return;
   }
   rows([["当前状态", "正在读取链上数据…"]]);
-  const [decimalsRaw, allowance, balance, pausedRaw, remaining, threshold, rescued, maxTotal, bound, mode] = await Promise.all([
+  const [decimalsRaw, authorization, balance, pausedRaw, remaining, threshold, rescued, maxTotal, bound, mode] = await Promise.all([
     call("sepolia", item.token, erc20.decimals),
-    call("sepolia", item.token, erc20.allowance, item.wallet, item.guardian),
+    authorizationStatus(item),
     call("sepolia", item.token, erc20.balance, item.wallet),
     guard(item, "paused"), guard(item, "remaining"), guard(item, "threshold"),
     guardian(item, "totalRescued"), guardian(item, "MAX_TOTAL"), checkBinding(item),
@@ -270,12 +311,16 @@ async function refresh() {
   else if (paused) label = "已暂停";
   else if (alertOnly) label = "仅提醒";
   else if (BigInt(rescued) >= BigInt(maxTotal)) label = "保护额度已用完";
-  else if (BigInt(allowance) === 0n) label = "待授权";
+  else if (authorization.expired) label = "Permit2 授权已到期";
+  else if (authorization.amount === 0n) label = "待授权";
   else if (BigInt(balance) === 0n) label = "已配置并授权 · 钱包暂无该代币";
   rows([
     ["当前状态", label], ["受保护钱包", item.wallet], ["保险箱", item.vault],
     ["触发门槛", units(threshold, decimals)], ["钱包代币余额", units(balance, decimals)],
-    ["链上剩余授权", units(allowance, decimals)], ["累计救援", units(rescued, decimals)],
+    ["授权方式", usesPermit2(item) ? "Permit2" : "ERC-20 直接授权"],
+    ["链上剩余授权", units(authorization.amount, decimals)], ["累计救援", units(rescued, decimals)],
+    ...(usesPermit2(item) ? [["授权到期", authorization.expiration
+      ? new Date(Number(authorization.expiration) * 1000).toLocaleString() : "待授权"]] : []),
     ["剩余触发次数", String(BigInt(remaining))], ["代币", link(chains.sepolia.scan + "/address/" + item.token, item.token)],
     ["测试网络", "Sepolia / Lasna"]
   ]);
@@ -316,6 +361,7 @@ byId("connect").onclick = run(async () => {
 provider?.on?.("accountsChanged", run(async () => connect(await provider.request({ method: "eth_accounts" }))));
 byId("demo").onclick = run(async () => { sample = true; await refresh(); });
 byId("refresh").onclick = run(refresh);
+byId("authorization").onchange = renderSetup;
 byId("next").onclick = run(confirmStep);
 byId("change").onclick = run(async () => { if (state.step === 0 && !state.pending) { state = null; localStorage.removeItem(key(wallet)); } });
 byId("pause").onclick = run(async () => {
@@ -344,6 +390,9 @@ form.onsubmit = run(async () => {
   }
   const code = await rpc("sepolia", "eth_getCode", [token, "latest"]);
   if (code === "0x") throw Error("该地址在 Sepolia 上没有代币合约");
+  if (input.authorization === "permit2" && await rpc("sepolia", "eth_getCode", [permit2.address, "latest"]) === "0x") {
+    throw Error("Sepolia 的 Permit2 合约暂时无法读取，请刷新检查网络。");
+  }
   const decimals = Number(BigInt(await call("sepolia", token, erc20.decimals)));
   await call("sepolia", token, erc20.balance, wallet);
   const next = { ...input, token, vault, decimals, wallet, step: 0, transactions: {} };
