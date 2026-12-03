@@ -4,96 +4,90 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Save What's Left — Testnet</title>
 <style>
-:root{color-scheme:light;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#182722;background:#f0f3ef;--ink:#182722;--muted:#465d53;--line:#d6e0d8;--brand:#167352;--paper:#fff}
+:root{color-scheme:light;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#eff3ef;color:#192c24;--text:#192c24;--muted:#465e51;--line:#d8e3da;--green:#195a42}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0}
 html{scroll-behavior:smooth}
-a{color:#175b45;text-underline-offset:3px}
-a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #167352;outline-offset:3px}
-.topbar{background:#fff;border-bottom:1px solid var(--line)}
-.top-inner{max-width:1180px;margin:auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:750;line-height:1.2}
-.brand small{display:block;color:var(--muted);font-size:.72rem;font-weight:550;margin-top:4px}
-.mark{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;background:#123c2e;color:#c3f39b;font-size:22px}
-.top-actions{display:flex;align-items:center;gap:14px}
-.top-actions a{text-decoration:none;font-size:.88rem;font-weight:650}
-.network{border:1px solid #d2e0d7;background:#eff5ed;border-radius:30px;padding:6px 10px;color:#235447;font-size:.75rem;white-space:nowrap}
-main{max-width:1180px;margin:auto;padding:28px 24px 52px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr);gap:16px}
-.hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:4%;align-items:center;background-color:#17382e;background-image:radial-gradient(#90bba12e 1px, transparent 1px);background-size:17px 17px;color:#fff;border-radius:24px;padding:clamp(22px,4vw,46px)}
-.hero p{color:#d9e9df;margin:0 0 18px}
-.hero .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#bbef9a;font-weight:750;margin-bottom:10px}
-h1{font-size:clamp(2.35rem,5vw,4.2rem);line-height:1.08;margin:0 0 13px;letter-spacing:-.05em}
-h2{font-size:1.18rem;margin:0 0 8px;letter-spacing:-.025em}
-p,li{line-height:1.55}
-.hero .secondary{border-color:#76958b;background:transparent;color:#fff}
-.hero .secondary:disabled{background:#375349;color:#fff}
-.hero #message{margin:.6rem 0 0;overflow-wrap:anywhere}
-.hero #message:empty,.hero #account:empty{display:none}
-.hero #account{color:#d6efdb}
-.case{background:#fff;color:var(--ink);border-radius:17px;padding:17px 18px;box-shadow:0 14px 32px #091c1540}
-.case .case-title{font-size:.79rem;color:#3a6757;font-weight:750;margin:0 0 8px}
-.case-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 13px}
-.case-metrics div{background:#eef3ee;padding:10px;border-radius:10px}
-.case-metrics span{display:block;color:#486256;font-size:.73rem}
-.case-metrics strong{display:block;font-size:clamp(1.18rem,2.6vw,1.65rem);color:#233c32;letter-spacing:-.04em}
-.case-metrics .rescued strong{color:#155e45}
-.case-metrics small{font-size:.66rem;letter-spacing:0}
-.route{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;list-style:none}
-.route li{font-size:.72rem;background:#e7efe8;border-radius:5px}
-.route a{display:block;padding:5px 7px;font-weight:680;text-decoration:none}
-.route a:hover{text-decoration:underline}
-.route li+li{position:relative;margin-left:10px}
-.route li+li::before{content:"→";position:absolute;left:-13px;top:4px;color:var(--muted)}
-section{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px}
-#setup{grid-column:1;grid-row:2 / span 2}
-#protection{grid-column:2;grid-row:2}
-#approval-alert{grid-column:2;grid-row:3;border-color:#eadcbf;background:#fffcf6}
-#history-panel,#trusted,#approval-rescue{grid-column:1/-1}
-section p{font-size:.88rem;margin:.4rem 0 .85rem}
-form,dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-form label{display:grid;gap:5px;font-size:.8rem;font-weight:680}
-#settings>.actions{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;margin-top:2px}
-input,select,button{padding:.65rem .78rem;border-radius:8px;border:1px solid #b9cbbf;font:inherit;min-height:41px}
-input,select{background:#f8faf8;color:var(--ink);width:100%}
-button{background:#195641;border-color:#195641;color:#fff;font-weight:720;font-size:.82rem;cursor:pointer}
+a{color:var(--green);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #237957;outline-offset:3px}
+.topbar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line)}
+.top-inner{max-width:1200px;margin:auto;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none;font-weight:760;line-height:1.2;white-space:nowrap}
+.mark{display:grid;place-items:center;flex:none;width:33px;height:33px;border-radius:9px;background:#163e30}
+.mark i{width:18px;height:21px;background:#c6efa5;clip-path:polygon(50% 0,94% 12%,90% 62%,76% 83%,50% 100%,24% 83%,10% 62%,6% 12%);position:relative}
+.mark i::after{content:"";position:absolute;width:7px;height:4px;left:6px;top:7px;border:solid #153429;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.top-actions{display:flex;align-items:center;gap:16px}
+.top-actions a{text-decoration:none;font-size:.85rem;font-weight:630}
+.network{border:1px solid var(--line);background:#f2f7f2;border-radius:5px;padding:5px 8px;color:#2c5649;font-size:.72rem;white-space:nowrap}
+main{max-width:1200px;margin:auto;padding:28px 28px 52px}
+.page-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:22px}
+h1{font-size:clamp(1.75rem,4vw,2.4rem);line-height:1.15;margin:0 0 6px;letter-spacing:-.045em}
+h2{font-size:1.05rem;margin:0 0 8px;letter-spacing:-.017em}
+p,li{line-height:1.53}
+.page-heading p{margin:0;color:var(--muted);font-size:.88rem}
+.wallet-actions,.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wallet-actions span{font-size:.78rem}
+#message{flex:1 0 100%;overflow-wrap:anywhere}
+#message:empty,#account:empty{display:none}
+.dashboard{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);gap:16px;align-items:start}
+.settings-column,.activity-column{display:grid;gap:12px;min-width:0}
+section{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;scroll-margin-top:66px}
+section p{font-size:.86rem;margin:.4rem 0 .8rem}
+form,dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#settings{display:block}
+fieldset{border:0;min-width:0;padding:0;margin:0 0 17px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+legend{padding:0;margin-bottom:8px;color:var(--muted);font-size:.8rem;font-weight:660}
+.full-field{grid-column:1/-1}
+#setup>h2{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+form label{display:grid;gap:5px;font-size:.78rem;font-weight:660;min-width:0}
+.form-footer{border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.form-footer p{margin:0;color:var(--muted);font-size:.76rem}
+input,select,button{padding:.54rem .65rem;border-radius:7px;border:1px solid #bacdc0;font:inherit;min-height:38px}
+input,select{background:#fafcf9;color:var(--text);width:100%}
+button{background:var(--green);border-color:var(--green);color:#fff;font-weight:700;font-size:.81rem;cursor:pointer}
 button:hover:not(:disabled){filter:brightness(1.12)}
-button.secondary{background:#eef4ef;color:#184f3e;border-color:#c9dbce}
-button:disabled{background:#edf1ed;color:#597066;border-color:#d9e3dc;cursor:default}
-.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.panel-head{justify-content:space-between}
-.panel-head h2{margin:0}
+button.secondary{background:#f4f8f3;color:#184b3b;border-color:#cbdcce}
+button:disabled{background:#eff3ef;color:#597066;border-color:var(--line);cursor:default}
+.panel-head,.case-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel-head h2,.case-header h2{margin:0}
 .muted,dt{color:var(--muted)}
-dt{font-size:.76rem}
-dd{margin:.2rem 0 0;overflow-wrap:anywhere;font-size:.86rem}
-#status>div{padding:9px 11px;background:#edf4ee;border-radius:9px}
-#history,#approval-watch-history{padding-left:18px}
-#history li,#approval-watch-history li{margin:.4rem 0;overflow-wrap:anywhere}
+dt{font-size:.74rem}
+dd{margin:.18rem 0 0;overflow-wrap:anywhere;font-size:.81rem}
+#status{margin:.55rem 0 0}
+#status>div{padding:7px 0;border-top:1px solid var(--line)}
+#status>div:only-child{grid-column:1/-1}
+.verified{display:inline-flex;align-items:center;gap:5px;color:#285f4a;background:#edf5ed;border-radius:5px;padding:3px 7px;font-size:.69rem;font-weight:700;white-space:nowrap}
+.verified::before{content:"";width:6px;height:6px;border-radius:50%;background:#287857}
+.case-total{display:flex;gap:7px;align-items:baseline;color:#2a5947;margin:7px 0 9px}
+.case-total strong{font-size:2.2rem;letter-spacing:-.06em;line-height:1.1;color:#194e3b}
+.case-total span{font-size:.77rem}
+.route{list-style:none;margin:0;padding:0}
+.route li{position:relative;padding-left:16px}
+.route li::before{content:"";position:absolute;left:0;top:14px;width:7px;height:7px;border-radius:50%;background:#4b856e}
+.route li:not(:last-child)::after{content:"";position:absolute;left:3px;top:22px;bottom:-15px;width:1px;background:#b7d3be}
+.route a{display:grid;grid-template-columns:minmax(0,1fr) 12px;padding:8px 4px 8px 0;color:var(--text);text-decoration:none}
+.route a:hover strong{text-decoration:underline}
+.route span{grid-column:1;color:var(--muted);font-size:.69rem}
+.route strong{grid-column:1;font-size:.79rem;font-weight:690}
+.route i{grid-column:2;grid-row:1/3;align-self:center;color:var(--green);font-style:normal}
+.case-action{margin-top:8px}
+#approval-alert{border-left:3px solid #ad7a2b}
+#approval-alert .alert-summary{font-size:.83rem;color:#73460f}
+#approval-alert a{font-size:.78rem;font-weight:650}
+#history,#approval-watch-history{padding-left:17px}
+#history li,#approval-watch-history li{margin:.36rem 0;overflow-wrap:anywhere}
 #history:empty,#approval-watch-history:empty{margin:0}
-#approval-alert .alert-summary{font-size:.92rem;color:#73460f}
-#approval-alert a{color:#73460f;font-size:.8rem;font-weight:650}
-details{border-top:1px solid #ebdfc9;margin-top:11px;padding-top:9px}
-summary{cursor:pointer;font-size:.82rem;font-weight:650;color:#604125}
-#approval-watch-form{margin-top:10px}
-@media(max-width:820px){
-  .top-inner{padding:11px 16px}.top-actions a{display:none}
-  main{padding:15px 14px 30px;grid-template-columns:1fr;gap:12px}
-  .hero{grid-template-columns:1fr;gap:18px;border-radius:17px}
-  #setup,#protection,#approval-alert{grid-column:auto;grid-row:auto}
-  section{padding:15px}
+details{border-top:1px solid var(--line);margin-top:9px;padding-top:8px}
+summary{cursor:pointer;font-size:.8rem;font-weight:650}
+#approval-watch-form{margin-top:8px}
+@media(max-width:740px){
+  .top-inner{padding:10px 14px}.top-actions a{display:none}
+  main{padding:15px 14px 28px}.dashboard{grid-template-columns:1fr;gap:12px}
+  .page-heading{margin-bottom:14px}
+  section{padding:13px}
 }
-@media(max-width:430px){form,dl{grid-template-columns:1fr}.case{padding:13px}.network{font-size:.68rem}.route a{font-size:.66rem;padding:5px}.hero .actions button{flex:1 1 auto}}
-
-.mark i{width:20px;height:23px;background:#caefaa;clip-path:polygon(50% 0,94% 12%,90% 62%,76% 83%,50% 100%,24% 83%,10% 62%,6% 12%);position:relative}
-.mark i::after{content:"";position:absolute;width:8px;height:5px;left:6px;top:7px;border:solid #153429;border-width:0 0 2px 2px;transform:rotate(-45deg)}
-.hero #connect{background:#c5f09d;border-color:#c5f09d;color:#153429}
-.hero #connect:disabled{background:#a5bd9e;border-color:#a5bd9e;color:#163229}
-.case-title{display:flex;align-items:center;gap:7px;letter-spacing:.06em}
-.case-title span{width:8px;height:8px;border-radius:50%;background:#367951}
-.case-metrics .rescued{background:#d9eddb}
-.case-metrics strong{font-variant-numeric:tabular-nums}
-.route a{min-height:30px;display:grid;align-items:center}
-#approval-alert p:last-of-type{margin-bottom:.7rem}
+@media(max-width:370px){.brand{font-size:.84rem}.network{font-size:.62rem}.top-inner{gap:7px}.form-footer{align-items:flex-start;flex-direction:column}#approval-watch-form,#trusted-form,#approval-rescue-form{grid-template-columns:1fr}}
 </style>
 <div class="topbar">
   <div class="top-inner">
@@ -102,37 +96,27 @@ summary{cursor:pointer;font-size:.82rem;font-weight:650;color:#604125}
   </div>
 </div>
 <main>
-  <header class="hero">
+  <header class="page-heading">
     <div>
-      <p class="eyebrow">WALLET GUARD</p>
       <h1>Wallet protection</h1>
-      <p>Choose what to protect and where to send it. Reactive watches the wallet and triggers the rescue.</p>
-      <div class="actions">
-        <button id="connect">Connect wallet</button>
-        <button id="demo" class="secondary">Load example wallet</button>
-        <span id="account" class="muted"></span>
-      </div>
-      <p id="message" role="status" aria-live="polite"></p>
+      <p>Choose what to protect and where rescued tokens should go.</p>
     </div>
-    <div class="case">
-      <p class="case-title"><span></span> VERIFIED TESTNET RESCUE</p>
-      <div class="case-metrics">
-        <div><span>Simulated outflow</span><strong>300 <small>PRAC</small></strong></div>
-        <div class="rescued"><span>Moved to vault</span><strong>700 <small>PRAC</small></strong></div>
-      </div>
-      <ol class="route" aria-label="On-chain receipts">
-        <li><a href="https://sepolia.etherscan.io/tx/0xb8af89014f5e2992372ebd70773fc8e532f429b619eac0d480b66ccd5a457d4b" target="_blank" rel="noopener">Sepolia outflow</a></li>
-        <li><a href="https://lasna.reactscan.net/tx/0x5acaa05b1ad5c6c8cb7afe6ee44492f0a8a7175e7116451ae30ae73ec26d8265" target="_blank" rel="noopener">Lasna trigger</a></li>
-        <li><a href="https://sepolia.etherscan.io/tx/0x5818a4a4cca64b426d87148d61180298198f5e217f890fbe45e19d971be59d46" target="_blank" rel="noopener">Vault receipt</a></li>
-      </ol>
+    <div class="wallet-actions">
+      <button id="connect">Connect wallet</button>
+      <span id="account" class="muted"></span>
     </div>
+    <p id="message" role="status" aria-live="polite"></p>
   </header>
+  <div class="dashboard">
+    <div class="settings-column">
   <section id="setup">
-    <h2>Set up protection</h2>
-    <p class="muted">Use a test wallet with Sepolia ETH and lREACT. Your wallet confirms each setup step.</p>
+    <h2>Protection rules</h2>
     <form id="settings">
-      <label>Sepolia token address <input name="token" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
-      <label>Vault address <input name="vault" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
+      <fieldset><legend>Token and destination</legend>
+      <label class="full-field">Sepolia token address <input name="token" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
+      <label class="full-field">Vault address <input name="vault" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false" autocomplete="off"></label>
+      </fieldset>
+      <fieldset><legend>Rescue limits</legend>
       <label>Transfer threshold <input name="threshold" required inputmode="decimal" value="100"></label>
       <label>Rescue cap <input name="cap" required inputmode="decimal" value="1000"></label>
       <label>Approval method
@@ -152,7 +136,8 @@ summary{cursor:pointer;font-size:.82rem;font-weight:650;color:#604125}
           <option value="4">4 rescues</option><option value="5">5 rescues</option>
         </select>
       </label>
-      <div class="actions"><button id="prepare" type="submit" disabled>Review setup</button></div>
+      </fieldset>
+      <div class="form-footer"><button id="prepare" type="submit" disabled>Review setup</button><p>Setup uses Sepolia ETH and lREACT.</p></div>
     </form>
     <div id="deployment" hidden>
       <p id="rule"></p>
@@ -162,42 +147,6 @@ summary{cursor:pointer;font-size:.82rem;font-weight:650;color:#604125}
         <button id="change" class="secondary">Edit setup</button>
       </div>
     </div>
-  </section>
-  <section id="protection">
-    <div class="actions panel-head"><h2>Protection status</h2><button id="refresh" class="secondary" disabled>Refresh</button></div>
-    <dl id="status"><div><dt>Status</dt><dd>Load the example wallet or set up your own protection.</dd></div></dl>
-    <div class="actions">
-      <button id="pause" class="secondary" hidden>Pause protection</button>
-      <button id="mode" class="secondary" hidden>Switch to alert only</button>
-    </div>
-    <p id="pause-note" class="muted" hidden>Pausing applies to new events. Any pending rescue can still complete.</p>
-    <p id="mode-note" class="muted" hidden>Alert-only mode records matching transfers on Lasna. Confirm the change in your wallet.</p>
-  </section>
-  <section id="approval-alert" aria-labelledby="approval-alert-title">
-    <h2 id="approval-alert-title">Approval alerts</h2>
-    <p class="alert-summary"><strong>150 PRAC approval exceeded a 100 PRAC cap</strong></p>
-    <p>Reactive flagged this approval on Lasna and left the token balance intact.</p>
-    <p>Review unexpected approvals in your wallet.</p>
-    <div class="actions">
-      <a href="https://sepolia.etherscan.io/tx/0xb9afd06dc55e73d2320ffac88b2850f94de2e30285ccc4116e5f7aebe041d0ff" target="_blank" rel="noopener">View approval</a>
-      <a href="https://lasna.reactscan.net/tx/0x28644ce6f2e6961269c52cce5d31bea8fc1856f646f5279489b46fba7ec7b168" target="_blank" rel="noopener">View alert</a>
-    </div>
-    <details>
-      <summary>Watch your own approvals</summary>
-      <p>Enter your Lasna monitor address to see new alerts while this page is open.</p>
-      <form id="approval-watch-form">
-        <label>Lasna monitor address <input id="approval-watch-address" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
-        <div class="actions"><button id="approval-watch-start">Start monitoring</button></div>
-      </form>
-      <p id="approval-watch-status" role="status" aria-live="polite"></p>
-      <button id="approval-watch-notify" class="secondary" type="button" hidden>Enable desktop notifications</button>
-      <ul id="approval-watch-history" aria-label="Recent approval alerts" aria-live="polite"></ul>
-    </details>
-  </section>
-  <section id="history-panel">
-    <h2>Rescue activity</h2>
-    <p id="history-note" class="muted">Review risk events on Lasna and rescue receipts on Sepolia.</p>
-    <ul id="history"></ul>
   </section>
   <section id="trusted" hidden>
     <h2>Trusted recipients</h2>
@@ -225,6 +174,56 @@ summary{cursor:pointer;font-size:.82rem;font-weight:650;color:#604125}
     </form>
     <p id="approval-rescue-state" role="status" aria-live="polite"></p>
   </section>
+    </div>
+    <aside class="activity-column" aria-label="Protection status and evidence">
+  <section id="protection">
+    <div class="actions panel-head"><h2>Protection status</h2><button id="refresh" class="secondary" disabled>Refresh</button></div>
+    <dl id="status"><div><dt>Status</dt><dd>Load the example wallet or set up your own protection.</dd></div></dl>
+    <div class="actions">
+      <button id="pause" class="secondary" hidden>Pause protection</button>
+      <button id="mode" class="secondary" hidden>Switch to alert only</button>
+    </div>
+    <p id="pause-note" class="muted" hidden>Pausing applies to new events. Any pending rescue can still complete.</p>
+    <p id="mode-note" class="muted" hidden>Alert-only mode records matching transfers on Lasna. Confirm the change in your wallet.</p>
+  </section>
+    <section class="case" aria-labelledby="verified-rescue">
+      <div class="case-header"><h2 id="verified-rescue">Verified rescue</h2><span class="verified">On-chain</span></div>
+      <p class="case-total"><strong>700</strong> <span>PRAC moved to vault</span></p>
+      <ol class="route" aria-label="On-chain receipts">
+        <li><a href="https://sepolia.etherscan.io/tx/0xb8af89014f5e2992372ebd70773fc8e532f429b619eac0d480b66ccd5a457d4b" target="_blank" rel="noopener"><span>Sepolia</span><strong>300 PRAC transferred</strong><i aria-hidden="true">↗</i></a></li>
+        <li><a href="https://lasna.reactscan.net/tx/0x5acaa05b1ad5c6c8cb7afe6ee44492f0a8a7175e7116451ae30ae73ec26d8265" target="_blank" rel="noopener"><span>Reactive Lasna</span><strong>Rescue requested</strong><i aria-hidden="true">↗</i></a></li>
+        <li><a href="https://sepolia.etherscan.io/tx/0x5818a4a4cca64b426d87148d61180298198f5e217f890fbe45e19d971be59d46" target="_blank" rel="noopener"><span>Sepolia</span><strong>700 PRAC received</strong><i aria-hidden="true">↗</i></a></li>
+      </ol>
+      <button id="demo" class="secondary case-action">Load example wallet</button>
+    </section>
+  <section id="approval-alert" aria-labelledby="approval-alert-title">
+    <h2 id="approval-alert-title">Approval alerts</h2>
+    <p class="alert-summary"><strong>150 PRAC approval exceeded a 100 PRAC cap</strong></p>
+    <p>Reactive flagged this approval on Lasna and left the token balance intact.</p>
+    <p>Review unexpected approvals in your wallet.</p>
+    <div class="actions">
+      <a href="https://sepolia.etherscan.io/tx/0xb9afd06dc55e73d2320ffac88b2850f94de2e30285ccc4116e5f7aebe041d0ff" target="_blank" rel="noopener">View approval</a>
+      <a href="https://lasna.reactscan.net/tx/0x28644ce6f2e6961269c52cce5d31bea8fc1856f646f5279489b46fba7ec7b168" target="_blank" rel="noopener">View alert</a>
+    </div>
+    <details>
+      <summary>Watch your own approvals</summary>
+      <p>Enter your Lasna monitor address to see new alerts while this page is open.</p>
+      <form id="approval-watch-form">
+        <label>Lasna monitor address <input id="approval-watch-address" required pattern="0x[0-9a-fA-F]{40}" spellcheck="false"></label>
+        <div class="actions"><button id="approval-watch-start">Start monitoring</button></div>
+      </form>
+      <p id="approval-watch-status" role="status" aria-live="polite"></p>
+      <button id="approval-watch-notify" class="secondary" type="button" hidden>Enable desktop notifications</button>
+      <ul id="approval-watch-history" aria-label="Recent approval alerts" aria-live="polite"></ul>
+    </details>
+  </section>
+  <section id="history-panel">
+    <h2>Rescue activity</h2>
+    <p id="history-note" class="muted">Review risk events on Lasna and rescue receipts on Sepolia.</p>
+    <ul id="history"></ul>
+  </section>
+    </aside>
+  </div>
 </main>
 <script type="module" src="/app.mjs"></script>
 <script type="module" src="/approval-alert.mjs"></script>
