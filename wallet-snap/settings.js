@@ -11,7 +11,8 @@ const invoke = (method, params) => window.ethereum.request({
 id("install").onclick = async () => {
   try {
     if (!window.ethereum) throw Error("Open this page with MetaMask Flask.");
-    await window.ethereum.request({ method: "wallet_requestSnaps", params: { [snapId]: {} } });
+    status.textContent = "Connecting the local test Snap…";
+    await window.ethereum.request({ method: "wallet_requestSnaps", params: { [snapId]: { version: "0.1.1" } } });
     const rule = await invoke("getRule");
     for (const key of keys) id(key).value = rule[key];
     id("rule").hidden = false;
@@ -37,11 +38,6 @@ id("rule").onsubmit = async event => {
 
 id("preview").onclick = async () => {
   try {
-    const provider = window.ethereum;
-    const chain = await provider.request({ method: "eth_chainId" });
-    if (BigInt(chain) !== 11155111n) throw Error("Switch your test wallet to Sepolia first.");
-    const [account] = await provider.request({ method: "eth_requestAccounts" });
-    if (!account) throw Error("Connect a test wallet first.");
     const rule = await invoke("getRule");
     const data = {
       primaryType: "PermitSingle",
@@ -60,6 +56,31 @@ id("preview").onclick = async () => {
         sigDeadline: 1
       }
     };
+    if (!await invoke("previewApproval", data)) {
+      status.textContent = "Preview cancelled before signing.";
+      return;
+    }
+    const provider = window.ethereum;
+    const [account] = await provider.request({ method: "eth_requestAccounts" });
+    if (!account) throw Error("Connect a test wallet first.");
+    const chainId = "0xaa36a7";
+    if (BigInt(await provider.request({ method: "eth_chainId" })) !== 11155111n) {
+      try {
+        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+      } catch (error) {
+        if (error.code !== 4902 && error.data?.originalError?.code !== 4902) throw error;
+        await provider.request({ method: "wallet_addEthereumChain", params: [{
+          chainId, chainName: "Sepolia",
+          nativeCurrency: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+          rpcUrls: ["https://ethereum-sepolia-rpc.publicnode.com"],
+          blockExplorerUrls: ["https://sepolia.etherscan.io"]
+        }] });
+        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
+      }
+    }
+    if (BigInt(await provider.request({ method: "eth_chainId" })) !== 11155111n) {
+      throw Error("Switch this test wallet to Sepolia to continue.");
+    }
     await provider.request({ method: "eth_signTypedData_v4", params: [account, JSON.stringify(data)] });
     status.textContent = "Preview closed. Its signature is expired.";
   } catch (error) {

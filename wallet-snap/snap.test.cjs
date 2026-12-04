@@ -93,3 +93,20 @@ test("rule changes require local origin and wallet confirmation", async () => {
   assert.equal(await onRpcRequest({ origin, request }), true);
   assert.match(lines(await grant(known, 2n * prac)), /1 PRAC/);
 });
+
+
+test("local pre-sign preview uses the signature warning and honours cancel", async () => {
+  const prior = global.snap.request;
+  let content;
+  global.snap.request = async args => {
+    if (args.method !== "snap_dialog") return prior(args);
+    content = args.params.content;
+    return false;
+  };
+  const { signature } = permitSignal();
+  const result = await onRpcRequest({ origin, request: { method: "previewApproval", params: signature.data } });
+  assert.equal(result, false);
+  assert.match(lines({ content }), /Risky approval/);
+  assert.match(lines({ content }), /150 PRAC/);
+  assert.equal(state, null);
+});

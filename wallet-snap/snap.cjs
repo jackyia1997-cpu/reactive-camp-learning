@@ -155,6 +155,16 @@ async function onSignature({ signature, chainId }) {
 async function onRpcRequest({ origin, request }) {
   if (origin !== CONFIG_ORIGIN && origin !== CONFIG_ORIGIN_LOCAL) throw Error("Only the local settings page can change the rule.");
   if (request.method === "getRule") return savedRule();
+  if (request.method === "previewApproval") {
+    const insight = await onSignature({ signature: {
+      signatureMethod: "eth_signTypedData_v4",
+      data: request.params
+    } });
+    if (!insight) return true;
+    return (await snap.request({ method: "snap_dialog", params: {
+      type: "confirmation", content: insight.content
+    } })) === true;
+  }
   if (request.method !== "setRule") throw Error("Unknown method");
   const rule = validateRule(request.params);
   const current = await savedRule();
