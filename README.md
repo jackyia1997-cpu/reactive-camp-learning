@@ -1,5 +1,12 @@
 # 亡羊补牢 v1.3 · Save What's Left
 
+<img src="docs/assets/vault-logo.svg" width="96" alt="Save What's Left vault logo">
+
+Save What's Left is an opt-in wallet guardian that sends remaining tokens to a vault you choose when a transfer or approval crosses your rules. Reactive watches Ethereum Sepolia events on Lasna and requests the rescue callback on Sepolia.
+
+[Watch the demo](https://youtu.be/b3ibuIfIu2c) · [View on-chain proof](notes/approval-rescue-testnet.md) · [DoraHacks entry](https://dorahacks.io/build/53175)
+
+
 一笔异常转账已经发生，钱包里剩下的币怎么办？
 
 「亡羊补牢」这个项目做的是这一步。你事先选好要保护的代币、转出门槛和保险箱地址。之后，只要有一笔转出符合规则，Reactive 就会请求救援，把钱包里剩余且已授权的代币转到保险箱。
@@ -7,6 +14,14 @@
 我们用 1,000 个 PRAC 练习币跑了一次。模拟转出 300 个后，剩下的 **700 个进了保险箱**。[查看到账交易](https://sepolia.etherscan.io/tx/0x20aef9bf111b42f42ec9bac0daa9d5af79cf6ed008773dd3b90ba1318b51854e)
 
 Reactive Builder Camp 项目，赛道 2「Set It and Forget It」。
+
+## 版本进展 · Version history
+
+| Version | What shipped |
+| --- | --- |
+| v1.1 | Configurable rescue rules, trusted recipients, and expiring Permit2 allowances. |
+| v1.2 | On-chain alerts for risky approvals. |
+| v1.3 | Pre-sign approval warnings in MetaMask Flask and opt-in rescue after a risky approval is recorded on-chain. |
 
 ## v1.3 授权后自动救援
 
